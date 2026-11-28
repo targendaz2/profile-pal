@@ -13,7 +13,7 @@
 
 These are outside PR 3a's and 3b's scope. Pick them up separately, or fold them in where noted.
 
-- **Revise PR 3a's scope before starting it.** The kit now owns validating manifests against the spec (see [decisions.md](../decisions.md)), so PR 3a's plan needs three changes before work begins. Move the spec-rule `SchemaDiagnostic` cases to a kit-side issue type: `valueTypeMismatch`, `choiceTitleCountMismatch`, `constraintNotApplicable`, `invalidPattern`, the default-with-`require` part of `requirementConflict`, and extra array subkeys. Settle where condition-target resolution lives, since a target that doesn't exist breaks the spec but the resolution algorithm is this plan's own reading of it. Revisit the **Values** decision below, which has the converter call `coerced(to:)`, once [outstanding-questions.md](../outstanding-questions.md) settles how the kit types `PlistValue`.
+- **Revise PR 3a's scope before starting it.** The kit now owns validating manifests against the spec (see [decisions.md](../decisions.md)), so PR 3a's plan needs three changes before work begins. Move the spec-rule `SchemaDiagnostic` cases to a kit-side issue type: `valueTypeMismatch`, `choiceTitleCountMismatch`, `constraintNotApplicable`, `invalidPattern`, the default-with-`require` part of `requirementConflict`, and extra array subkeys. Settle where condition-target resolution lives, since a target that doesn't exist breaks the spec but the resolution algorithm is this plan's own reading of it. Revise the **Values** decision below, which has the converter call `coerced(to:)`: the kit now types values itself in `Manifest.load(from:)` (see [decisions.md](../decisions.md)), so the converter receives values already typed.
 
 ## Context
 
