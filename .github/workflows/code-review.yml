@@ -37,6 +37,9 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           track_progress: true
+          # Reuse Claude's existing comment on the PR as the progress comment instead of adding a
+          # new one on every run.
+          use_sticky_comment: true
           
           plugin_marketplaces: |
             https://github.com/anthropics/claude-plugins-official.git
@@ -49,15 +52,20 @@ jobs:
 
           # --allowedTools is the whole list for the run: the plugin's own allowed-tools cover only
           # its main session, so its subagents need Agent/Task to launch and the read tools and gh
-          # commands they use. --disallowedTools keeps Read away from secrets in the process
-          # environment, dotfiles, and the runner's temp directory.
+          # commands they use. gh pr comment is left out because the review goes in the progress
+          # comment, and its --body-file could publish any file the run can read.
+          # --disallowedTools keeps Read away from secrets: the process environment, credential files
+          # in the home folder, the runner's temp directory, and the checkout's .git/config, which
+          # holds the token in its remote URL. The home-folder rules name files instead of denying
+          # every dotfile, because Claude Code saves large tool output under ~/.claude/projects and
+          # tells the model to read it there; a deny rule always wins over an allow rule.
           claude_args: >-
             --allowedTools
-            "Agent,Task,TodoWrite,Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh pr comment:*),Bash(gh issue view:*),Skill(code-review:code-review),mcp__github_inline_comment__create_inline_comment"
+            "Agent,Task,TodoWrite,Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh issue view:*),Skill(code-review:code-review),mcp__github_inline_comment__create_inline_comment"
             --disallowedTools
-            "Read(//proc/**),Read(~/.*),Read(/${{ runner.temp }}/**)"
+            "Read(//proc/**),Read(~/.claude.json),Read(~/.claude/.credentials.json),Read(~/.config/**),Read(~/.git-credentials),Read(~/.gitconfig),Read(~/.netrc),Read(~/.ssh/**),Read(~/.docker/**),Read(~/.npmrc),Read(/${{ runner.temp }}/**),Read(/${{ github.workspace }}/.git/config)"
             --append-system-prompt
-            "You are running the code-review skill in a CI job that also keeps a progress comment. The skill numbered steps take priority over any other step list you were given: launch every agent the skill asks for, on the model it names, wait for each result, and do not do an agent's work yourself. Use the progress comment only to report progress and the final review. In step 1, the progress comment and earlier reviews by Claude on this pull request do not count as Claude having already commented, and pull requests opened by bots still need a review. Still stop for closed or draft pull requests."
+            "You are running the code-review skill in a CI job that keeps one progress comment on this pull request. The skill numbered steps take priority over any other step list you were given: launch every agent the skill asks for, on the model it names, wait for each result, and do not do an agent's work yourself. In step 1, the progress comment and earlier reviews by Claude on this pull request do not count as Claude having already commented, and pull requests opened by bots still need a review. Still stop for closed or draft pull requests. Post each issue as an inline comment as the skill says, but never post a separate PR comment: the review summary goes in the progress comment. Your last action must be to update the progress comment with the final review: the skill's no-issues summary, or a list of every issue you posted, each with its file and line. If you stop early, update it to say why. Never end without updating the progress comment."
             
           settings: '{"env": {"CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"}}'
 
