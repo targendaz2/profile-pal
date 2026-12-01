@@ -8,7 +8,7 @@
 import Foundation
 
 extension PlistValue {
-    /// The value loaded as `field`'s type, or `nil` if it can't be read as that type.
+    /// The value loaded as the type of `field`, or `nil` if it can't be read as that type.
     ///
     /// The conversions are the ones `docs/decisions.md` lists. Each conversion and each value
     /// left out is recorded in `issues`, at `path` and `key`, except an integer loaded as a real,

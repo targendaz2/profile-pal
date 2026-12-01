@@ -74,7 +74,9 @@ public struct ManifestField: Decodable, Sendable {
     /// The conditions under which the field is excluded from the payload.
     public let exclude: [ManifestExclusionRule]?
 
-    /// The scopes where the field is valid. Defaults to `.user`.
+    /// The scopes where the field is valid.
+    ///
+    /// Defaults to `.user`.
     public let targets: [ManifestTarget]?
 
     // MARK: - Extended keys

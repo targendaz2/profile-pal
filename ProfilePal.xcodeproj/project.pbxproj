@@ -250,6 +250,11 @@
 			path = VersionKitTests;
 			sourceTree = "<group>";
 		};
+		ECFF577A30BE4C2300750C80 /* scripts */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = scripts;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -296,6 +301,7 @@
 				EC2DB79F30904EA400B2A25F /* .claude */,
 				EC2DB7A030904EA900B2A25F /* .github */,
 				EC2DB7A130904EB400B2A25F /* docs */,
+				ECFF577A30BE4C2300750C80 /* scripts */,
 				EC2DB78B30904DA100B2A25F /* ProfilePal */,
 				ECE22B4B30B27E6000A410A8 /* ProfilePalTests */,
 				EC2DB9663097D82E00B2A25F /* ProfileManifestKit */,

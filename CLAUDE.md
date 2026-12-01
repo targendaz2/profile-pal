@@ -15,10 +15,15 @@ The project is early: the manifest model layer (`ProfileManifestKit`) and versio
   xcodebuild -project ProfilePal.xcodeproj -scheme ProfilePal -configuration Debug build
   ```
 - Tests live in the `ProfileManifestKitTests`, `VersionKitTests`, and `ProfilePalTests` targets and use **Swift Testing** (`import Testing`, `@Test`, `#expect`), not XCTest.
-- Format with the toolchain's swift-format (config in `.swift-format`: 4-space indent, 100-column lines, trailing commas on multiline collections, `switch` case labels indented):
+- Style follows the [Google Swift Style Guide](https://google.github.io/swift/), except for 4-space indentation and indented `switch` case labels. It's being rolled out in steps, planned in [`docs/plans/style-enforcement.md`](docs/plans/style-enforcement.md).
+- Format with the toolchain's swift-format (config in `.swift-format`: 4-space indent, 100-column lines, trailing commas on multiline collections, `switch` case labels indented). Lint with `--strict`, which fails on any warning, as CI's Lint workflow does:
   ```sh
   xcrun swift-format format -i -r ProfilePal ProfilePalTests ProfileManifestKit ProfileManifestKitTests VersionKit VersionKitTests
-  xcrun swift-format lint -r ProfilePal ProfilePalTests ProfileManifestKit ProfileManifestKitTests VersionKit VersionKitTests
+  xcrun swift-format lint --strict -r ProfilePal ProfilePalTests ProfileManifestKit ProfileManifestKitTests VersionKit VersionKitTests
+  ```
+- A pre-commit hook in `scripts/hooks/` lints the staged Swift files. Enable it once per clone:
+  ```sh
+  git config core.hooksPath scripts/hooks
   ```
 
 ## Project setup
