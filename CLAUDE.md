@@ -15,7 +15,7 @@ The project is early: the manifest model layer (`ProfileManifestKit`) and versio
   xcodebuild -project ProfilePal.xcodeproj -scheme ProfilePal -configuration Debug build
   ```
 - Tests live in the `ProfileManifestKitTests`, `VersionKitTests`, and `ProfilePalTests` targets and use **Swift Testing** (`import Testing`, `@Test`, `#expect`), not XCTest.
-- Style follows the [Google Swift Style Guide](https://google.github.io/swift/), except for 4-space indentation and indented `switch` case labels. It's being rolled out in steps, planned in [`docs/plans/style-enforcement.md`](docs/plans/style-enforcement.md).
+- Style follows the [Google Swift Style Guide](https://google.github.io/swift/), except for 4-space indentation and indented `switch` case labels. swift-format and the compiler enforce what they can; `.claude/rules/coding-swift-style.md` covers the rest. The rollout is planned in [`docs/plans/style-enforcement.md`](docs/plans/style-enforcement.md).
 - Format with the toolchain's swift-format (config in `.swift-format`: 4-space indent, 100-column lines, trailing commas on multiline collections, `switch` case labels indented). Lint with `--strict`, which fails on any warning, as CI's Lint workflow does:
   ```sh
   xcrun swift-format format -i -r ProfilePal ProfilePalTests ProfileManifestKit ProfileManifestKitTests VersionKit VersionKitTests
