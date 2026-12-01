@@ -7,7 +7,7 @@
 | A: swift-format rules, lint in CI, pre-commit hook | Done in [#24](https://github.com/targendaz2/profile-pal/pull/24), merged on 2026-12-01. |
 | B: Compiler-enforced rules | Done in [#25](https://github.com/targendaz2/profile-pal/pull/25), merged on 2026-12-01. |
 | C: Style-check script | Dropped on 2026-12-01; its checks move to step D. |
-| D: Claude rule for what tools can't check | **In progress** on branch `chore/claude-style-rule`. |
+| D: Claude rule for what tools can't check | **In review** in [#26](https://github.com/targendaz2/profile-pal/pull/26), branch `chore/claude-style-rule`. |
 
 ## Open follow-ups
 
