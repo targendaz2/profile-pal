@@ -4,14 +4,15 @@
 
 | Step | State |
 | --- | --- |
-| A: swift-format rules, lint in CI, pre-commit hook | **In review** in [#24](https://github.com/targendaz2/profile-pal/pull/24), branch `chore/style-enforcement`. |
-| B: Compiler-enforced rules | Not started. |
+| A: swift-format rules, lint in CI, pre-commit hook | Done in [#24](https://github.com/targendaz2/profile-pal/pull/24), merged on 2026-12-01. |
+| B: Compiler-enforced rules | **In review** in [#25](https://github.com/targendaz2/profile-pal/pull/25), branch `chore/compiler-style-rules`. |
 | C: Style-check script | Not started. |
 | D: Claude rule for what tools can't check | Not started. |
 
 ## Open follow-ups
 
 - **Claude Code formatting hook:** a `PostToolUse` hook in `.claude/settings.json` that runs `swift-format format` on each Swift file Claude edits, so Claude's edits are formatted before the git hook runs.
+- **App warnings in CI:** CI builds only the two framework schemes, so warnings in the `ProfilePal` app target aren't caught there. Add an app build step once the app has real code.
 - **Scripting existing Claude rules:** parts of `testing-plist-fixtures.md` (`plutil -lint`, kebab-case names, tab indentation, Copy Files membership) and `testing-unit-test-style.md` (Given/When/Then order, `@Suite` naming) could move into the step C script.
 
 ## Context
@@ -51,8 +52,11 @@ On 2026-11-30, `.swift-format` already matched swift-format's defaults (which fo
 
 ## Step B: compiler-enforced rules
 
-- **Warnings fail CI** (Google: "compile without warnings"), with deprecation warnings exempt as Google allows. Pass `SWIFT_TREAT_WARNINGS_AS_ERRORS=YES` in CI's `xcodebuild` commands. To verify: whether `-Wwarning DeprecatedDeclaration` in `OTHER_SWIFT_FLAGS` keeps deprecations as warnings with Xcode 27's toolchain.
-- **Explicit imports** (Google: import exactly what the file uses; don't rely on transitive imports): turn on the `MemberImportVisibility` upcoming feature at the project level, and fix any missing imports it reports.
+- **Warnings fail CI** (Google: "compile without warnings"), with deprecation warnings exempt as Google allows. CI's `xcodebuild` commands set `OTHER_SWIFT_FLAGS` to `$(inherited) -warnings-as-errors -Wwarning DeprecatedDeclaration`.
+  - With Swift 6.4, `-Wwarning` overrides `-warnings-as-errors` only when it comes after it. `SWIFT_TREAT_WARNINGS_AS_ERRORS` leaves the order to Xcode, so both flags go in `OTHER_SWIFT_FLAGS`.
+  - Checked locally on 2026-12-01: both framework schemes build and test clean with the flags, and a probe file's unused variable failed the build while its deprecated call stayed a warning.
+  - Warnings stay warnings in local builds, so work in progress isn't blocked.
+- **Explicit imports** (Google: import exactly what the file uses; don't rely on transitive imports): the `MemberImportVisibility` upcoming feature was already on in all six targets, set per target by Xcode's templates. No change needed; a new target must keep it on.
 
 ## Step C: style-check script
 
