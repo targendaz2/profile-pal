@@ -11,9 +11,12 @@ extension PlistValue {
     /// The value loaded as `field`'s type, or `nil` if it can't be read as that type.
     ///
     /// The conversions are the ones `docs/decisions.md` lists. Each conversion and each value
-    /// left out is recorded in `issues`, at `path` and `key`. An array's items are loaded as the
+    /// left out is recorded in `issues`, at `path` and `key`, except an integer loaded as a real,
+    /// which the decoder can't tell from a whole-number real. An array's items are loaded as the
     /// array's first subkey, and a dictionary's values as the subkey with the same name; an item
     /// or value that can't be loaded is left out on its own, and the rest of the value loads.
+    /// Items with no subkey, and dictionary values whose name matches no subkey, are kept as
+    /// decoded, with no issue.
     func converted(
         to field: ManifestField,
         at path: [String],

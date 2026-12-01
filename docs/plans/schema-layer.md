@@ -13,7 +13,7 @@
 
 These are outside PR 3a's and 3b's scope. Pick them up separately, or fold them in where noted.
 
-- **Revise PR 3a's scope before starting it.** The kit now owns validating manifests against the spec (see [decisions.md](../decisions.md)), so PR 3a's plan needs three changes before work begins. Move the spec-rule `SchemaDiagnostic` cases to a kit-side issue type: `valueTypeMismatch`, `choiceTitleCountMismatch`, `constraintNotApplicable`, `invalidPattern`, the default-with-`require` part of `requirementConflict`, and extra array subkeys. Condition-target resolution now lives in the kit too, so move `unresolvedConditionTarget` and `ambiguousConditionTarget` to the kit and have the converter map the kit's resolved targets. Revise the **Values** decision below, which has the converter call `coerced(to:)`: the kit now types values itself in `Manifest.load(from:)` (see [decisions.md](../decisions.md)), so the converter receives values already typed.
+- **Revise PR 3a's scope before starting it.** The kit now owns validating manifests against the spec (see [decisions.md](../decisions.md)), so PR 3a's plan needs two changes before work begins. Move the spec-rule `SchemaDiagnostic` cases to a kit-side issue type: `valueTypeMismatch`, `choiceTitleCountMismatch`, `constraintNotApplicable`, `invalidPattern`, the default-with-`require` part of `requirementConflict`, and extra array subkeys. Condition-target resolution now lives in the kit too, so move `unresolvedConditionTarget` and `ambiguousConditionTarget` to the kit and have the converter map the kit's resolved targets.
 
 ## Context
 
@@ -115,7 +115,7 @@ The app target defaults to `MainActor` isolation, so every schema type is a `non
 - **`Condition.swift`**:
   - `ConditionGroup` is `[Condition]`, and all of them must match.
   - `Condition` is either `.field(FieldReference, [FieldTest])` or `.platforms(Set<Platform>)`.
-  - `FieldTest` is one of `.isPresent(Bool)`, `.isOneOf([ScalarValue])`, `.isNoneOf`, `.containsAny`, `.containsNone`. Values are coerced to the target field's kind.
+  - `FieldTest` is one of `.isPresent(Bool)`, `.isOneOf([ScalarValue])`, `.isNoneOf`, `.containsAny`, `.containsNone`. The kit types the values against the target field, so the converter only unwraps them.
   - `FieldReference` is `levelsUp: Int` plus `path: [String]`, relative to the conditioned field's enclosing scope.
 - **`Availability.swift`**:
   - `supportedPlatforms: Set<Platform>?` and `unsupportedPlatforms: Set<Platform>`
@@ -155,7 +155,7 @@ The app target defaults to `MainActor` isolation, so every schema type is a `non
 - Fixtures go in `ProfilePalTests/Fixtures/<Subject>/`, each folder with its own Copy Files phase.
 - Extend the `paths:` of `testing-plist-fixtures.md` and `testing-unit-test-style.md` to cover `ProfilePalTests/**`.
 - Suites:
-  - `FieldKind` conversion, including typed defaults, choices, and the whole-number `<real>` case
+  - `FieldKind` conversion, including typed defaults and choices
   - `Requirement` merging
   - Condition mapping into relative references. The resolution cases themselves (a bare unique name, an array-item sibling such as the `wdav` pattern, a dotted root path, a relative dotted path such as the `dnsSettings` pattern, an ambiguous name, a missing target, and a platform condition) are tested in `ProfileManifestKitTests`
   - `Availability`, including converting version strings and recording a diagnostic for unparsable ones

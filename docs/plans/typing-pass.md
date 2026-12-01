@@ -19,7 +19,7 @@ These are outside PR A's and PR B's scope.
 
 ## Context
 
-`ProfileManifestKit` guarantees that every default, range-list item, and condition value it returns is typed by its field, so the schema converter never coerces values. Placeholders are only displayed, so they load as decoded. Today `PlistValue` decodes by guessing, and callers call the public `coerced(to:)`, which handles only int to double.
+`ProfileManifestKit` guarantees that every default, range-list item, and condition value it returns is typed by its field, so the schema converter never coerces values. Placeholders are only displayed, so they load as decoded. `PlistValue` decodes by guessing. Before PR A, callers fixed that with the public `coerced(to:)`, which handled only int to double; PR A replaces it with the typing pass.
 
 The design, all logged in [decisions.md](../decisions.md):
 - one typing pass inside `Manifest.load(from:)`, after normal decoding;

@@ -21,6 +21,7 @@ struct PlistValueConversionTests {
             (.uint(UInt64.max), "field-integer"),
             (.double(1.5), "field-real"),
             (.date(Date(timeIntervalSinceReferenceDate: 0)), "field-date"),
+            (.data(Data([0x01, 0x02])), "field-data"),
         ],
     )
     func convertMatching(value: PlistValue, fieldName: String) async throws {
@@ -40,19 +41,24 @@ struct PlistValueConversionTests {
 
     // A <real> of 2.0 decodes as .int, and an <integer> 2 does too, so the decoder can't say
     // which was written. Loading it as a double isn't reported as a conversion.
-    @Test("Loads ints as doubles for real fields without an issue")
-    func convertIntToReal() async throws {
+    @Test(
+        "Loads ints as doubles for real fields without an issue",
+        arguments: [
+            (PlistValue.int(2), 2.0),
+            (.uint(5), 5.0),
+        ],
+    )
+    func convertIntToReal(value: PlistValue, expected: Double) async throws {
         // Given a real field
-        // And a whole-number .int, as a <real> of 2.0 decodes
+        // And a whole-number .int or .uint, as a whole-number <real> decodes
         let field = try decodeField(named: "field-real")
-        let value = PlistValue.int(2)
 
         // When the value is loaded as the field's type
         var issues: [ManifestIssue] = []
         let loaded = value.converted(to: field, at: ["Field"], key: "pfm_default", issues: &issues)
 
         // Then it's a .double holding the same number
-        #expect(loaded == .double(2.0))
+        #expect(loaded == .double(expected))
 
         // And no issue is recorded
         #expect(issues.isEmpty)
@@ -66,9 +72,14 @@ struct PlistValueConversionTests {
             (.string("YES"), "field-boolean", .bool(true)),
             (.string("false"), "field-boolean", .bool(false)),
             (.string("1"), "field-boolean", .bool(true)),
+            (.string("True"), "field-boolean", .bool(true)),
+            (.string("no"), "field-boolean", .bool(false)),
+            (.string("0"), "field-boolean", .bool(false)),
             (.string("12"), "field-integer", .int(12)),
+            (.string("18446744073709551615"), "field-integer", .uint(UInt64.max)),
             (.string("0.5"), "field-real", .double(0.5)),
             (.int(7), "field-string", .string("7")),
+            (.uint(UInt64.max), "field-string", .string("18446744073709551615")),
         ],
     )
     func convertMistyped(value: PlistValue, fieldName: String, expected: PlistValue) async throws {
@@ -91,12 +102,18 @@ struct PlistValueConversionTests {
         "Drops values that can't be read as the field's type",
         arguments: [
             (PlistValue.int(2), "field-boolean"),
+            (.string("maybe"), "field-boolean"),
             (.string("Days"), "field-integer"),
+            (.string("2.5"), "field-integer"),
+            (.string("12.0"), "field-integer"),
             (.string("nan"), "field-real"),
+            (.string("inf"), "field-real"),
             (.double(2.5), "field-integer"),
             (.bool(true), "field-string"),
             (.string("2026-01-01T00:00:00Z"), "field-date"),
+            (.string("AQI="), "field-data"),
             (.dictionary(["key": .int(1)]), "field-array-of-reals"),
+            (.string("x"), "field-dictionary-with-real"),
         ],
     )
     func convertUnreadable(value: PlistValue, fieldName: String) async throws {
@@ -163,6 +180,43 @@ struct PlistValueConversionTests {
                 ),
             ]
         )
+    }
+
+    @Test("Keeps an array's items as decoded when no subkey describes them")
+    func convertArrayWithoutSubkeys() async throws {
+        // Given an array field with no subkeys
+        // And an .array of mixed items
+        let field = try decodeField(named: "field-array-without-subkeys")
+        let value = PlistValue.array([.int(1), .string("a"), .bool(true)])
+
+        // When the value is loaded as the field's type
+        var issues: [ManifestIssue] = []
+        let loaded = value.converted(to: field, at: ["Field"], key: "pfm_default", issues: &issues)
+
+        // Then it's unchanged
+        #expect(loaded == value)
+
+        // And no issue is recorded
+        #expect(issues.isEmpty)
+    }
+
+    @Test("Wraps any single value in an array when no subkey describes the items")
+    func convertSingleToArrayWithoutSubkeys() async throws {
+        // Given an array field with no subkeys
+        // And a single .dictionary
+        let field = try decodeField(named: "field-array-without-subkeys")
+        let value = PlistValue.dictionary(["key": .int(1)])
+
+        // When the value is loaded as the field's type
+        var issues: [ManifestIssue] = []
+        let loaded = value.converted(to: field, at: ["Field"], key: "pfm_default", issues: &issues)
+
+        // Then it's a one-item array
+        #expect(loaded == .array([value]))
+
+        // And only the wrapping is recorded
+        let kind = ManifestIssue.Kind.valueConverted(from: value, to: .array)
+        #expect(issues == [ManifestIssue(fieldPath: ["Field"], key: "pfm_default", kind: kind)])
     }
 
     @Test("Loads array items as the array's subkey")

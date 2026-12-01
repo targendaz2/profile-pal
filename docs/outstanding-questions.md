@@ -2,7 +2,7 @@
 
 Questions that shape the shipped app but aren't settled yet. When one is settled, log it in [decisions.md](decisions.md), or write it as a rule if it's a convention, and remove it here.
 
-The survey numbers below come from decoding all 288 of [ProfileManifests](https://github.com/ProfileManifests/ProfileManifests)' manifests (commit `0d01e64`) on 2026-11-20. 286 load.
+The survey numbers below come from decoding all 288 of [ProfileManifests](https://github.com/ProfileManifests/ProfileManifests)' manifests (commit `0d01e64`) on 2026-11-20, when 286 loaded. Since `float` was accepted on 2026-11-28, all 288 load.
 
 ## Where will the app get its manifests?
 

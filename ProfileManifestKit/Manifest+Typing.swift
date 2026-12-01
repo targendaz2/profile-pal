@@ -54,8 +54,12 @@ extension ManifestField {
 
             rangeList = loadedValues
 
-            // Keep a value's title only while titles and values still line up one to one.
-            if let titles, titles.count == values.count {
+            // Titles pair with values by position, so titles past the last value stay at the end.
+            if let titles {
+                if titles.count > values.count {
+                    loadedTitles += titles[values.count...]
+                }
+
                 rangeListTitles = loadedTitles
             }
         }

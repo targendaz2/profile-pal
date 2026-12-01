@@ -209,6 +209,9 @@ struct ManifestTests {
         // And a <true/> in a string field's range list
         // And an <integer> placeholder on a string field
         // And an <integer> 1 default on a boolean field inside a dictionary
+        // And a <string> default that isn't a number on a real field
+        // And a <string> default on an array's unnamed integer item
+        // And an integer field's range list with a <string>, and one more title than values
         let url = try fixtureURL(subject: "Manifest", named: "mistyped-values")
 
         // When it's loaded from its URL
@@ -222,16 +225,28 @@ struct ManifestTests {
         #expect(fields["Mode"]?.rangeList == [.string("rw"), .string("ro")])
         #expect(fields["Mode"]?.rangeListTitles == ["Read-write", "Read-only"])
 
-        // And the placeholder is left as written
+        // And the placeholder is left as decoded
         #expect(fields["DaysUntilReset"]?.placeholder == .int(7))
 
         // And the nested boolean's default is true
         let nested = try #require(fields["Settings"]?.subkeys?.first)
         #expect(nested.defaultValue == .bool(true))
 
-        // And each conversion and drop is recorded where it happened
+        // And the real field has no default
+        #expect(fields["Volume"] != nil)
+        #expect(fields["Volume"]?.defaultValue == nil)
+
+        // And the array item's default is the parsed integer
+        let item = try #require(fields["Ports"]?.subkeys?.first)
+        #expect(item.defaultValue == .int(8080))
+
+        // And the integer range list loses the <string> and its title, keeping the extra title
+        #expect(fields["Level"]?.rangeList == [.int(1), .int(3)])
+        #expect(fields["Level"]?.rangeListTitles == ["One", "Three", "Extra"])
+
+        // And each conversion and drop is recorded once, where it happened, in field order
         #expect(
-            Set(manifest.issues) == [
+            manifest.issues == [
                 ManifestIssue(
                     fieldPath: ["FontSize"],
                     key: "pfm_default",
@@ -246,6 +261,21 @@ struct ManifestTests {
                     fieldPath: ["Settings", "Enabled"],
                     key: "pfm_default",
                     kind: .valueConverted(from: .int(1), to: .boolean),
+                ),
+                ManifestIssue(
+                    fieldPath: ["Volume"],
+                    key: "pfm_default",
+                    kind: .valueDropped(.string("loud"), expected: .real),
+                ),
+                ManifestIssue(
+                    fieldPath: ["Ports", "[]"],
+                    key: "pfm_default",
+                    kind: .valueConverted(from: .string("8080"), to: .integer),
+                ),
+                ManifestIssue(
+                    fieldPath: ["Level"],
+                    key: "pfm_range_list",
+                    kind: .valueDropped(.string("x"), expected: .integer),
                 ),
             ]
         )

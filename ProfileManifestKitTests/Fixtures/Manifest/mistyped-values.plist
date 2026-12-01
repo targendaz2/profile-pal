@@ -57,6 +57,48 @@
 				</dict>
 			</array>
 		</dict>
+		<dict>
+			<key>pfm_name</key>
+			<string>Volume</string>
+			<key>pfm_type</key>
+			<string>real</string>
+			<key>pfm_default</key>
+			<string>loud</string>
+		</dict>
+		<dict>
+			<key>pfm_name</key>
+			<string>Ports</string>
+			<key>pfm_type</key>
+			<string>array</string>
+			<key>pfm_subkeys</key>
+			<array>
+				<dict>
+					<key>pfm_type</key>
+					<string>integer</string>
+					<key>pfm_default</key>
+					<string>8080</string>
+				</dict>
+			</array>
+		</dict>
+		<dict>
+			<key>pfm_name</key>
+			<string>Level</string>
+			<key>pfm_type</key>
+			<string>integer</string>
+			<key>pfm_range_list</key>
+			<array>
+				<integer>1</integer>
+				<string>x</string>
+				<integer>3</integer>
+			</array>
+			<key>pfm_range_list_titles</key>
+			<array>
+				<string>One</string>
+				<string>Ex</string>
+				<string>Three</string>
+				<string>Extra</string>
+			</array>
+		</dict>
 	</array>
 	<key>pfm_platforms</key>
 	<array>

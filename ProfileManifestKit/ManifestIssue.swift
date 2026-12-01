@@ -11,8 +11,7 @@ import Foundation
 public struct ManifestIssue: Sendable, Hashable {
     /// The names of the fields from the manifest's root down to the field with the problem.
     ///
-    /// An array's unnamed item appears as `[]`. A dictionary entry with no subkey of its own
-    /// appears as its key.
+    /// An array's unnamed item appears as `[]`.
     public let fieldPath: [String]
 
     /// The manifest key that holds the value, such as `pfm_default`.

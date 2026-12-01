@@ -84,10 +84,13 @@ public struct ManifestField: Decodable, Sendable {
     /// Use instead of `defaultValue` when the app doesn't define a real default.
     /// Ignored when `defaultValue` is set.
     ///
-    /// - Note: Loaded as written, whatever its type, since it's only displayed.
+    /// - Note: Loaded as decoded, whatever its type, since it's only displayed.
     public let placeholder: PlistValue?
 
     /// The human-readable titles for the values in `rangeList`.
+    ///
+    /// `Manifest.load(from:)` drops the title at the position of each `rangeList` value it drops,
+    /// so the titles that are left still pair with their values by position.
     ///
     /// - Important: Must contain the same number of items as `rangeList`.
     public internal(set) var rangeListTitles: [String]?

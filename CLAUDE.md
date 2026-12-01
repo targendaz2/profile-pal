@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Profile Pal is a macOS SwiftUI app for building and editing Apple configuration profiles (`.mobileconfig`). Its editing UI will be driven by [ProfileManifests](https://github.com/ProfileManifests/ProfileManifests) manifests (`pfm_*` plist keys), which describe each payload domain and its fields.
 
-The project is early: the manifest model layer (`ProfileManifestKit`) and version parsing (`VersionKit`) exist, while the UI is still the template `ContentView`. Work in progress is the app's schema layer, a cleaner format between the manifest models and the UI; its plan, status, and open follow-ups are in [`docs/plans/schema-layer.md`](docs/plans/schema-layer.md).
+The project is early: the manifest model layer (`ProfileManifestKit`) and version parsing (`VersionKit`) exist, while the UI is still the template `ContentView`. Work in progress is the app's schema layer, a cleaner format between the manifest models and the UI; its plan, status, and open follow-ups are in [`docs/plans/schema-layer.md`](docs/plans/schema-layer.md). It waits on the kit's typing pass, planned in [`docs/plans/typing-pass.md`](docs/plans/typing-pass.md).
 
 ## Build, test, format
 
@@ -36,7 +36,7 @@ The project is early: the manifest model layer (`ProfileManifestKit`) and versio
 
 ### Rules for model code
 
-- **The spec is the source of truth.** Models mirror the documented ProfileManifests format. Don't add undocumented keys or enum cases, even ones real-world manifests use (the one deviation is `pfm_type` `float`, read as `real`, logged in `docs/decisions.md`), and don't add derived logic that "fixes" spec quirks (for example, merging `require` and `required`). Flag spec ambiguity as deferred work instead. Loading a mistyped value is a separate matter: the kit loads it whenever it can still be read as a correct value of the field's type (such as a date written as a string), and drops it otherwise. It never changes the field's type to fit the value.
+- **The spec is the source of truth.** Models mirror the documented ProfileManifests format. Don't add undocumented keys or enum cases, even ones real-world manifests use (the one deviation is `pfm_type` `float`, read as `real`, logged in `docs/decisions.md`), and don't add derived logic that "fixes" spec quirks (for example, merging `require` and `required`). Flag spec ambiguity as deferred work instead. Loading a mistyped value is a separate matter: the kit converts it only in the cases `docs/decisions.md` lists (such as an integer written as the string `"5"`), and drops and reports it otherwise. It never changes the field's type to fit the value.
 - Path-scoped rules in `.claude/rules/` govern every type in `ProfileManifestKit/`. Types the app uses must be `public`. `coding-model-property-order.md` sets the property and `CodingKeys` order (Apple-defined keys, then extended keys, each ordered by purpose). `coding-model-doc-comments.md` sets the `///` comment style. `ManifestField` is the reference implementation for both.
 - Skip doc comments on enum cases whose names already say everything (such as `ManifestFieldType`).
 
