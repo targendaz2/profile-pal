@@ -11,7 +11,7 @@
 
 ## Open follow-ups
 
-- **Claude Code formatting hook:** a `PostToolUse` hook in `.claude/settings.json` that runs `swift-format format` on each Swift file Claude edits, so Claude's edits are formatted before the git hook runs.
+None. The last one, a Claude Code hook that formats each Swift file Claude edits, is in `.claude/settings.json`.
 
 ## Context
 

@@ -21,6 +21,7 @@ The project is early: the manifest model layer (`ProfileManifestKit`) and versio
   xcrun swift-format format -i -r ProfilePal ProfilePalTests ProfileManifestKit ProfileManifestKitTests VersionKit VersionKitTests
   xcrun swift-format lint --strict -r ProfilePal ProfilePalTests ProfileManifestKit ProfileManifestKitTests VersionKit VersionKitTests
   ```
+- A Claude Code `PostToolUse` hook in `.claude/settings.json` runs `swift-format format` on each Swift file Claude writes or edits, so Claude's edits arrive formatted.
 - A pre-commit hook in `scripts/hooks/` lints the staged Swift files. Enable it once per clone:
   ```sh
   git config core.hooksPath scripts/hooks
