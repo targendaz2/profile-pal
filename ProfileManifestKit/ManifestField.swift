@@ -69,10 +69,10 @@ public struct ManifestField: Decodable, Sendable {
     public let required: Bool?
 
     /// The conditions under which the field is required.
-    public let conditionals: [ManifestConditionalRule]?
+    public internal(set) var conditionals: [ManifestConditionalRule]?
 
     /// The conditions under which the field is excluded from the payload.
-    public let exclude: [ManifestExclusionRule]?
+    public internal(set) var exclude: [ManifestExclusionRule]?
 
     /// The scopes where the field is valid.
     ///

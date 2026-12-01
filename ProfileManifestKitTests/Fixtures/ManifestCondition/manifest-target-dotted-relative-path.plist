@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>pfm_domain</key>
+	<string>com.example.relpath</string>
+	<key>pfm_subkeys</key>
+	<array>
+		<dict>
+			<key>pfm_name</key>
+			<string>DNSSettings</string>
+			<key>pfm_type</key>
+			<string>dictionary</string>
+			<key>pfm_subkeys</key>
+			<array>
+				<dict>
+					<key>pfm_name</key>
+					<string>ServerSettings</string>
+					<key>pfm_type</key>
+					<string>dictionary</string>
+					<key>pfm_subkeys</key>
+					<array>
+						<dict>
+							<key>pfm_name</key>
+							<string>Protocol</string>
+							<key>pfm_type</key>
+							<string>string</string>
+						</dict>
+					</array>
+				</dict>
+				<dict>
+					<key>pfm_name</key>
+					<string>ServerURL</string>
+					<key>pfm_type</key>
+					<string>string</string>
+					<key>pfm_conditionals</key>
+					<array>
+						<dict>
+							<key>pfm_require</key>
+							<string>always</string>
+							<key>pfm_target_conditions</key>
+							<array>
+								<dict>
+									<key>pfm_target</key>
+									<string>ServerSettings.Protocol</string>
+									<key>pfm_range_list</key>
+									<array>
+										<string>HTTPS</string>
+									</array>
+								</dict>
+							</array>
+						</dict>
+					</array>
+				</dict>
+			</array>
+		</dict>
+	</array>
+	<key>pfm_platforms</key>
+	<array>
+		<string>macOS</string>
+	</array>
+</dict>
+</plist>

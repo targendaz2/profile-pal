@@ -5,8 +5,8 @@
 | Step | State |
 | --- | --- |
 | 0: Survey mismatched values | Done on 2026-11-28. The results trimmed the conversion table (see [decisions.md](../decisions.md)). |
-| A: Conversion and field-value typing | **In progress** on branch `feat/best-effort-loading`. |
-| B: Condition targets and condition-value typing | Not started. Branch from `main` once A merges. |
+| A: Conversion and field-value typing | Merged as #17. |
+| B: Condition targets and condition-value typing | **In progress** on branch `feat/condition-targets`. |
 
 ## Open follow-ups
 

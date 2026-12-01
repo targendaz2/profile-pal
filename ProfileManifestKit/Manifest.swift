@@ -140,14 +140,17 @@ public struct Manifest: Decodable, Sendable {
 
     /// Decodes a manifest from the property list file at `url`, with its values typed.
     ///
-    /// Each default and range-list value is loaded as its field's type. A value that can't be is
-    /// left out, and each conversion and each value left out is recorded in `issues`.
+    /// Each default and range-list value is loaded as its field's type. Each condition's target is
+    /// resolved, and the condition's values are loaded as the target's type. A value that can't be
+    /// loaded is left out, and each conversion, each value left out, and each target that can't be
+    /// resolved is recorded in `issues`.
     ///
     /// - Throws: An error if the file can't be read or isn't a valid manifest.
     public static func load(from url: URL) throws -> Self {
         let data = try Data(contentsOf: url)
         var manifest = try PropertyListDecoder().decode(Self.self, from: data)
         manifest.typeValues()
+        manifest.resolveConditions()
         return manifest
     }
 }

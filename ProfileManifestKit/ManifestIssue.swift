@@ -15,6 +15,9 @@ public struct ManifestIssue: Sendable, Hashable {
     public let fieldPath: [String]
 
     /// The manifest key that holds the value, such as `pfm_default`.
+    ///
+    /// A problem in one of the field's conditions has the condition's key, such as `pfm_target`
+    /// or `pfm_n_range_list`.
     public let key: String
 
     /// What the kit found, and what it did about it.
@@ -27,5 +30,15 @@ public struct ManifestIssue: Sendable, Hashable {
 
         /// A value, as written, that couldn't be loaded as the field's type, so it was left out.
         case valueDropped(PlistValue, expected: ManifestFieldType)
+
+        /// A condition's target, as written, that matches no field, so its values aren't typed.
+        case targetUnresolved(String)
+
+        /// A condition's target, as written, that matches more than one field at the nearest
+        /// level with a match, so its values aren't typed.
+        ///
+        /// A target with a dot also matches more than one field when, read as a path, it reaches
+        /// one field, and read as one field name, it reaches another.
+        case targetAmbiguous(String)
     }
 }
