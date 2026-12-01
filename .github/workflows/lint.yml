@@ -10,6 +10,7 @@ permissions:
 jobs:
   # Runs on the same image as the tests so the lint uses the same toolchain swift-format as
   # local runs through xcrun.
+  # The "Protect main" ruleset requires this job by name; rename it there too.
   swift-format:
     runs-on: xcode-27
     timeout-minutes: 10
