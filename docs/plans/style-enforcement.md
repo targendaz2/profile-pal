@@ -4,7 +4,7 @@
 
 | Step | State |
 | --- | --- |
-| A: swift-format rules, lint in CI, pre-commit hook | **In progress** on branch `chore/style-enforcement`. |
+| A: swift-format rules, lint in CI, pre-commit hook | **In review** in [#24](https://github.com/targendaz2/profile-pal/pull/24), branch `chore/style-enforcement`. |
 | B: Compiler-enforced rules | Not started. |
 | C: Style-check script | Not started. |
 | D: Claude rule for what tools can't check | Not started. |
