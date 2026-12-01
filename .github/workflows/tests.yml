@@ -40,3 +40,15 @@ jobs:
           -destination 'platform=macOS'
           CODE_SIGNING_ALLOWED=NO
           "OTHER_SWIFT_FLAGS=$SWIFT_FLAGS"
+
+      # Builds the app, which hosts ProfilePalTests. VersionKitTests is skipped because the step
+      # above already runs it.
+      - name: Build the app and run ProfilePalTests
+        run: >-
+          xcodebuild test
+          -project ProfilePal.xcodeproj
+          -scheme ProfilePal
+          -destination 'platform=macOS'
+          -only-testing:ProfilePalTests
+          CODE_SIGNING_ALLOWED=NO
+          "OTHER_SWIFT_FLAGS=$SWIFT_FLAGS"
