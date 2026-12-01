@@ -14,7 +14,11 @@ The spec's table says `pfm_app_min`, `pfm_app_max`, and `pfm_app_deprecated` app
 
 ## How should `pfm_n_platforms` and `pfm_distribution` in conditions be handled?
 
-7 conditions in 4 Apple manifests have no `pfm_target` and test the environment instead of a field. `pfm_platforms` is now modeled on `ManifestTargetCondition` (see [decisions.md](decisions.md)), which covers 3 of them. The other 4 use `pfm_n_platforms` (1 condition in `com.apple.carddav.account`) or `pfm_distribution` (3 in `com.apple.configurationprofile.identification`). `pfm_n_platforms` in a condition is only an inference from the spec's `pfm_platforms` example, and `pfm_distribution` isn't documented, so neither is modeled. Those conditions still decode with every property `nil`.
+7 conditions in 4 Apple manifests have no `pfm_target` and test the environment instead of a field. `pfm_platforms` is now modeled on `ManifestTargetCondition` (see [decisions.md](decisions.md)), which covers 3 of them. The other 4 use `pfm_n_platforms` (1 condition in `com.apple.carddav.account`) or `pfm_distribution` (3 in `com.apple.configurationprofile.identification`). `pfm_n_platforms` in a condition is only an inference from the spec's `pfm_platforms` example, and `pfm_distribution` isn't documented, so neither is modeled. Those conditions still decode with every property `nil`, and `Manifest.load(from:)` leaves out each rule holding one, recording `targetMissing`.
+
+## Should the kit leave out condition rules it can't evaluate? (revisit in v2)
+
+For v1, `Manifest.load(from:)` leaves out a whole conditional or exclusion rule when any of its conditions can't be evaluated as written (see [decisions.md](decisions.md)), so the field is shown and keeps its base requirement. That never wrongly requires or excludes a field, but one bad condition also discards the rule's good conditions, and a field the author meant to require or hide isn't. Alternatives to weigh for v2: keeping the rule and marking it unusable, so the UI can show it as written; dropping a rule only when a bad value sits in a negated list, since a bad value in a positive list can only make the rule apply less; or evaluating each rule literally, since a value of the wrong type can never match the target.
 
 ## How does the kit drop a single bad key without failing its field?
 

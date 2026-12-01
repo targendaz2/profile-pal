@@ -8,10 +8,10 @@
 import Foundation
 
 extension Manifest {
-    /// Resolves every condition's target, and loads its values as the target's type.
+    /// Resolves every condition's target and loads its values as the target's type, leaving out
+    /// each rule that can't be evaluated as written.
     ///
-    /// A condition with no target is skipped. One whose target matches no field, or more than one,
-    /// keeps its values as decoded, and the problem is recorded in `issues`.
+    /// Each problem, and each rule left out, is recorded in `issues`.
     mutating func resolveConditions() {
         var issues: [ManifestIssue] = []
 
@@ -27,9 +27,11 @@ extension Manifest {
 }
 
 extension ManifestField {
-    /// Resolves the targets of this field's conditions, and its subkeys' conditions.
+    /// Resolves the conditions of this field's rules, and of its subkeys' rules.
     ///
-    /// `scopes` holds the field lists from the manifest's root down to this field's siblings.
+    /// `scopes` holds the field lists from the manifest's root down to this field's siblings. A
+    /// rule with any condition that can't be evaluated as written is left out, since its
+    /// conditions must all match and the rest alone would match more often than written.
     mutating func resolveConditions(
         in scopes: [[ManifestField]],
         under parentPath: [String],
@@ -37,18 +39,50 @@ extension ManifestField {
     ) {
         let path = parentPath + [name ?? "[]"]
 
-        for ruleIndex in conditionals?.indices ?? 0..<0 {
-            for index in conditionals?[ruleIndex].targetConditions.indices ?? 0..<0 {
-                conditionals?[ruleIndex].targetConditions[index]
-                    .resolve(in: scopes, at: path, issues: &issues)
+        if let rules = conditionals {
+            var loadedRules: [ManifestConditionalRule] = []
+
+            for rule in rules {
+                var loaded = rule
+
+                if ManifestTargetCondition.resolve(
+                    &loaded.targetConditions,
+                    in: scopes,
+                    at: path,
+                    issues: &issues,
+                ) {
+                    loadedRules.append(loaded)
+                } else {
+                    let key = CodingKeys.conditionals.rawValue
+                    let kind = ManifestIssue.Kind.conditionalRuleDropped(rule)
+                    issues.append(ManifestIssue(fieldPath: path, key: key, kind: kind))
+                }
             }
+
+            conditionals = loadedRules
         }
 
-        for ruleIndex in exclude?.indices ?? 0..<0 {
-            for index in exclude?[ruleIndex].targetConditions.indices ?? 0..<0 {
-                exclude?[ruleIndex].targetConditions[index]
-                    .resolve(in: scopes, at: path, issues: &issues)
+        if let rules = exclude {
+            var loadedRules: [ManifestExclusionRule] = []
+
+            for rule in rules {
+                var loaded = rule
+
+                if ManifestTargetCondition.resolve(
+                    &loaded.targetConditions,
+                    in: scopes,
+                    at: path,
+                    issues: &issues,
+                ) {
+                    loadedRules.append(loaded)
+                } else {
+                    let key = CodingKeys.exclude.rawValue
+                    let kind = ManifestIssue.Kind.exclusionRuleDropped(rule)
+                    issues.append(ManifestIssue(fieldPath: path, key: key, kind: kind))
+                }
             }
+
+            exclude = loadedRules
         }
 
         // No subkeys, so no nested conditions.
@@ -93,25 +127,53 @@ extension ManifestField {
 }
 
 extension ManifestTargetCondition {
-    /// Resolves `target` against `scopes`, then loads the condition's values as the target's type.
+    /// Resolves each of a rule's conditions, and returns whether all of them can be evaluated as
+    /// written.
+    ///
+    /// Every condition is resolved, even after one fails, so each problem is recorded.
+    fileprivate static func resolve(
+        _ conditions: inout [ManifestTargetCondition],
+        in scopes: [[ManifestField]],
+        at path: [String],
+        issues: inout [ManifestIssue],
+    ) -> Bool {
+        var allLoaded = true
+
+        for index in conditions.indices
+        where !conditions[index].resolve(in: scopes, at: path, issues: &issues) {
+            allLoaded = false
+        }
+
+        return allLoaded
+    }
+
+    /// Resolves `target` against `scopes`, loads the condition's values as the target's type, and
+    /// returns whether the condition can be evaluated as written.
     ///
     /// The search starts among the conditioned field's siblings, the last of `scopes`, and moves
     /// outward to the root. A target with a dot is read both ways the spec allows: as a path of
     /// names, and as one field name that contains dots. The first level where the readings reach
     /// exactly one field in all wins. A level where they reach more than one is ambiguous, and
     /// stops the search.
-    fileprivate mutating func resolve(
+    private mutating func resolve(
         in scopes: [[ManifestField]],
         at path: [String],
         issues: inout [ManifestIssue],
-    ) {
-        // A condition that tests only the platform has no field to resolve.
+    ) -> Bool {
+        let key = CodingKeys.target.rawValue
+
         guard let target else {
-            return
+            // A condition that tests only the platform has no field to resolve.
+            if platforms != nil {
+                return true
+            }
+
+            // Nothing the kit models is tested, such as a condition with only unmodeled keys.
+            issues.append(ManifestIssue(fieldPath: path, key: key, kind: .targetMissing))
+            return false
         }
 
         let readings = Self.readings(of: target)
-        let key = CodingKeys.target.rawValue
 
         for (levelsUp, scope) in scopes.reversed().enumerated() {
             var reached: [(path: [String], field: ManifestField)] = []
@@ -127,26 +189,27 @@ extension ManifestTargetCondition {
                 case 0:
                     continue
 
+                // Exactly one field at this level: it's the target.
                 case 1:
                     let reference = ManifestTargetReference(
                         levelsUp: levelsUp,
                         path: reached[0].path,
                     )
                     resolvedTarget = reference
-                    typeValues(against: reached[0].field, at: path, issues: &issues)
-                    return
+                    return typeValues(against: reached[0].field, at: path, issues: &issues)
 
                 // Two fields at the nearest level share the name, or the path and the dotted name
                 // each reach a field, so neither can be chosen.
                 default:
                     let kind = ManifestIssue.Kind.targetAmbiguous(target)
                     issues.append(ManifestIssue(fieldPath: path, key: key, kind: kind))
-                    return
+                    return false
             }
         }
 
         let kind = ManifestIssue.Kind.targetUnresolved(target)
         issues.append(ManifestIssue(fieldPath: path, key: key, kind: kind))
+        return false
     }
 
     /// The paths of names `target` can be read as.
@@ -164,18 +227,24 @@ extension ManifestTargetCondition {
         return [names, [target]]
     }
 
-    /// Loads the condition's range lists as the type of `target`, and its contains lists as the
-    /// type of the item in `target`, an array.
+    /// Loads the condition's values as the type of `target`, and returns whether every value
+    /// loaded.
+    ///
+    /// Range lists are loaded as the target's type. Contains lists are loaded as the item type of
+    /// an array target, and as the target's own type otherwise.
     private mutating func typeValues(
         against target: ManifestField,
         at path: [String],
         issues: inout [ManifestIssue],
-    ) {
+    ) -> Bool {
+        var allLoaded = true
+
         rangeList = Self.converted(
             rangeList,
             to: target,
             at: path,
             key: CodingKeys.rangeList.rawValue,
+            allLoaded: &allLoaded,
             issues: &issues,
         )
         negatedRangeList = Self.converted(
@@ -183,51 +252,91 @@ extension ManifestTargetCondition {
             to: target,
             at: path,
             key: CodingKeys.negatedRangeList.rawValue,
+            allLoaded: &allLoaded,
             issues: &issues,
         )
 
-        // Only an array's item describes what the target contains, so other targets' values stay
-        // as decoded.
-        guard target.type == .array, let item = target.subkeys?.first else {
-            return
+        let containedField: ManifestField
+
+        if target.type != .array {
+            // A scalar target: real manifests test it with a contains list, such as Apple's Dock
+            // testing a string, so its values are the target's own type.
+            containedField = target
+        } else if let item = target.subkeys?.first {
+            containedField = item
+        } else {
+            // An array with no item subkey gives the contained values no type to load as.
+            let lists = [
+                (containsAny, CodingKeys.containsAny), (negatedContainsAny, .negatedContainsAny),
+            ]
+
+            for (values, codingKey) in lists where values != nil {
+                let issue = ManifestIssue(
+                    fieldPath: path,
+                    key: codingKey.rawValue,
+                    kind: .itemTypeMissing,
+                )
+                issues.append(issue)
+                allLoaded = false
+            }
+
+            return allLoaded
         }
 
         containsAny = Self.converted(
             containsAny,
-            to: item,
+            to: containedField,
             at: path,
             key: CodingKeys.containsAny.rawValue,
+            allLoaded: &allLoaded,
             issues: &issues,
         )
         negatedContainsAny = Self.converted(
             negatedContainsAny,
-            to: item,
+            to: containedField,
             at: path,
             key: CodingKeys.negatedContainsAny.rawValue,
+            allLoaded: &allLoaded,
             issues: &issues,
         )
+
+        return allLoaded
     }
 
     /// The values loaded as the type of `field`, leaving out each one that can't be.
+    ///
+    /// `allLoaded` becomes `false` when any value, or any item or entry inside one, is left out.
     private static func converted(
         _ values: [PlistValue]?,
         to field: ManifestField,
         at path: [String],
         key: String,
+        allLoaded: inout Bool,
         issues: inout [ManifestIssue],
     ) -> [PlistValue]? {
         guard let values else {
             return nil
         }
 
+        var valueIssues: [ManifestIssue] = []
         var loaded: [PlistValue] = []
 
         for value in values {
-            if let converted = value.converted(to: field, at: path, key: key, issues: &issues) {
+            if let converted = value.converted(to: field, at: path, key: key, issues: &valueIssues)
+            {
                 loaded.append(converted)
             }
         }
 
+        // A value left out was likely meant as some other value, so the rule may not test what
+        // its author meant. A converted value still does.
+        for issue in valueIssues {
+            if case .valueDropped = issue.kind {
+                allLoaded = false
+            }
+        }
+
+        issues += valueIssues
         return loaded
     }
 }

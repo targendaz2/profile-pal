@@ -67,6 +67,11 @@ No manifest puts `pfm_range_list` on an array field.
 - **Typing:** `rangeList` and `negatedRangeList` are typed against the target, and `containsAny` and `negatedContainsAny` against the target's item subkey.
 - **Tests:** synthetic `ManifestCondition` fixtures for a bare unique name, an array-item sibling, a dotted root path, a relative dotted path, an ambiguous name, a missing target, and a platform-only condition, plus typing each one's test values.
 
+What #30 added beyond this plan, each logged in [decisions.md](../decisions.md):
+- A dotted target is also read as one field name that contains dots. A level where the two readings reach different fields is ambiguous.
+- A rule with any condition that can't be evaluated as written is left out whole, with its cause and the rule recorded as issues. This is v1's behavior, to revisit in v2.
+- A contains list on a target that isn't an array is typed as the target's own type.
+
 ## Verification
 
 - Use the `ProfileManifestKit` scheme with the `xcode` MCP server (`BuildProject`, `RunAllTests`), then run the `CLAUDE.md` swift-format lint.

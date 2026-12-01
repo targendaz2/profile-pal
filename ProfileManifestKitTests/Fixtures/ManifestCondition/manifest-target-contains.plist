@@ -38,10 +38,6 @@
 							<array>
 								<string>80</string>
 							</array>
-							<key>pfm_n_contains_any</key>
-							<array>
-								<string>x</string>
-							</array>
 						</dict>
 					</array>
 				</dict>

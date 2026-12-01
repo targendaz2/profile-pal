@@ -274,7 +274,7 @@ struct ManifestConditionTests {
     @Test("Types contains lists as the target array's item")
     func targetConditionTypeContains() async throws {
         // Given a condition targeting an array of integers
-        // And a contains list holding <string> "80" and a negated one holding <string> "x"
+        // And a contains list holding <string> "80"
         let url = try fixtureURL(subject: "ManifestCondition", named: "manifest-target-contains")
 
         // When it's loaded from its URL
@@ -284,60 +284,128 @@ struct ManifestConditionTests {
         let condition = try firstCondition(of: manifest.subkeys[1])
         #expect(condition.containsAny == [.int(80)])
 
-        // And "x" is left out
-        #expect(condition.negatedContainsAny == [])
-
-        // And both are recorded against the item's integer type
+        // And the conversion is recorded against the item's integer type
         #expect(
             manifest.issues == [
                 ManifestIssue(
                     fieldPath: ["Firewall"],
                     key: "pfm_contains_any",
                     kind: .valueConverted(from: .string("80"), to: .integer),
+                )
+            ]
+        )
+    }
+
+    // Apple's Dock and AssetCache manifests test string and boolean fields with contains lists.
+    @Test("Types contains lists as the target's own type when it isn't an array")
+    func targetConditionTypeContainsScalar() async throws {
+        // Given a condition targeting a string field
+        // And a contains list holding <integer> 7
+        let url = try fixtureURL(
+            subject: "ManifestCondition",
+            named: "manifest-target-contains-scalar",
+        )
+
+        // When it's loaded from its URL
+        let manifest = try Manifest.load(from: url)
+
+        // Then 7 is loaded as a string
+        let condition = try firstCondition(of: manifest.subkeys[1])
+        #expect(condition.containsAny == [.string("7")])
+
+        // And the conversion is recorded against the string type
+        #expect(
+            manifest.issues == [
+                ManifestIssue(
+                    fieldPath: ["FileData"],
+                    key: "pfm_contains_any",
+                    kind: .valueConverted(from: .int(7), to: .string),
+                )
+            ]
+        )
+    }
+
+    @Test("Leaves out only the exclusion rule with a value that can't be loaded")
+    func targetConditionDropRuleWithDroppedValue() async throws {
+        // Given an integer field and a field with two exclusion rules targeting it
+        // And the first rule's second condition holding <string> "two" in its negated range list
+        // And the second rule holding <string> "3" in its negated range list
+        let url = try fixtureURL(
+            subject: "ManifestCondition",
+            named: "manifest-target-dropped-value",
+        )
+
+        // When it's loaded from its URL
+        let manifest = try Manifest.load(from: url)
+
+        // Then only the second rule is left, with "3" loaded as an integer
+        let rules = try #require(manifest.subkeys[1].exclude)
+        #expect(rules.count == 1)
+        #expect(rules.first?.targetConditions.first?.negatedRangeList == [.int(3)])
+
+        // And the dropped value, then the first rule as written, are recorded before the conversion
+        let decoded = try decodedManifest(named: "manifest-target-dropped-value")
+        let original = try #require(decoded.subkeys[1].exclude?.first)
+        #expect(
+            manifest.issues == [
+                ManifestIssue(
+                    fieldPath: ["Path"],
+                    key: "pfm_n_range_list",
+                    kind: .valueDropped(.string("two"), expected: .integer),
                 ),
                 ManifestIssue(
-                    fieldPath: ["Firewall"],
-                    key: "pfm_n_contains_any",
-                    kind: .valueDropped(.string("x"), expected: .integer),
+                    fieldPath: ["Path"],
+                    key: "pfm_exclude",
+                    kind: .exclusionRuleDropped(original),
+                ),
+                ManifestIssue(
+                    fieldPath: ["Path"],
+                    key: "pfm_n_range_list",
+                    kind: .valueConverted(from: .string("3"), to: .integer),
                 ),
             ]
         )
     }
 
     @Test(
-        "Records an issue and leaves values untyped when a target can't be resolved",
-        arguments: zip(
-            [
-                "manifest-target-ambiguous",
-                "manifest-target-dotted-collision",
-                "manifest-target-missing",
-            ],
-            [
-                ManifestIssue.Kind.targetAmbiguous("Mode"),
-                .targetAmbiguous("Proxy.Type"),
-                .targetUnresolved("Nope"),
-            ],
-        ),
+        "Leaves out a rule whose condition can't be evaluated, recording why",
+        arguments: [
+            ("manifest-target-ambiguous", "pfm_target", ManifestIssue.Kind.targetAmbiguous("Mode")),
+            ("manifest-target-dotted-collision", "pfm_target", .targetAmbiguous("Proxy.Type")),
+            ("manifest-target-missing", "pfm_target", .targetUnresolved("Nope")),
+            ("manifest-target-unmodeled-condition", "pfm_target", .targetMissing),
+            ("manifest-target-contains-untyped-array", "pfm_contains_any", .itemTypeMissing),
+        ],
     )
-    func targetConditionUnresolvable(fileName: String, kind: ManifestIssue.Kind) async throws {
-        // Given a condition whose target matches two sibling fields with one name, or one field as
-        // a path and another as a dotted name, or no field
-        // And a range list holding <integer> 1
+    func targetConditionDropRule(
+        fileName: String,
+        causeKey: String,
+        cause: ManifestIssue.Kind,
+    ) async throws {
+        // Given a condition whose target matches two fields, or no field, or isn't set, or is an
+        // array with no item subkey
         let url = try fixtureURL(subject: "ManifestCondition", named: fileName)
 
         // When it's loaded from its URL
         let manifest = try Manifest.load(from: url)
 
-        // Then the condition has no resolved target
-        let condition = try firstCondition(of: try #require(manifest.subkeys.last))
-        #expect(condition.resolvedTarget == nil)
+        // Then the field has no conditional rules left
+        let field = try #require(manifest.subkeys.last)
+        #expect(field.conditionals == [])
 
-        // And its range list is left as decoded
-        #expect(condition.rangeList == [.int(1)])
-
-        // And the target is recorded as the only issue
+        // And the cause, then the rule as written, are the only issues
+        let decoded = try decodedManifest(named: fileName)
+        let original = try #require(decoded.subkeys.last?.conditionals?.first)
         #expect(
-            manifest.issues == [ManifestIssue(fieldPath: ["Level"], key: "pfm_target", kind: kind)])
+            manifest.issues == [
+                ManifestIssue(fieldPath: ["Level"], key: causeKey, kind: cause),
+                ManifestIssue(
+                    fieldPath: ["Level"],
+                    key: "pfm_conditionals",
+                    kind: .conditionalRuleDropped(original),
+                ),
+            ]
+        )
     }
 
     @Test("Skips a condition that tests only the platform")
@@ -357,6 +425,13 @@ struct ManifestConditionTests {
 
         // And no issue is recorded
         #expect(manifest.issues.isEmpty)
+    }
+
+    /// The manifest in the fixture `Fixtures/ManifestCondition/<name>.plist`, decoded without
+    /// `Manifest.load(from:)`, so its rules are as written.
+    private func decodedManifest(named name: String) throws -> Manifest {
+        let data = try fixtureData(subject: "ManifestCondition", named: name)
+        return try PropertyListDecoder().decode(Manifest.self, from: data)
     }
 
     /// The first condition in the first conditional rule of `field`.

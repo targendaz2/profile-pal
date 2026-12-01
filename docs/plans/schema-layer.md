@@ -14,6 +14,7 @@
 These are outside PR 3a's and 3b's scope. Pick them up separately, or fold them in where noted.
 
 - **Revise PR 3a's scope before starting it.** The kit now owns validating manifests against the spec (see [decisions.md](../decisions.md)), so PR 3a's plan needs two changes before work begins. Move the spec-rule `SchemaDiagnostic` cases to a kit-side issue type: `valueTypeMismatch`, `choiceTitleCountMismatch`, `constraintNotApplicable`, `invalidPattern`, the default-with-`require` part of `requirementConflict`, and extra array subkeys. Condition-target resolution now lives in the kit too, so move `unresolvedConditionTarget` and `ambiguousConditionTarget` to the kit and have the converter map the kit's resolved targets.
+- **Carry the kit's issues through the converter.** The kit leaves out every condition rule it can't evaluate as written and records why (typing pass step B, #30), so the converter maps the rules it gets without checking them. Decide how `Manifest.issues` reaches the app through `SchemaConversion`, mapped into `SchemaDiagnostic`s or exposed beside them, so the UI reads one place.
 
 ## Context
 
@@ -92,7 +93,7 @@ The design below covers the whole layer. It ships as two PRs, split at the conve
 
 - **Types:** `Condition.swift`, `SchemaField.exclusions`, and `Requirement.conditional`.
 - **Converter:** pass 2 (`+Conditions`): mapping each condition's target, which the kit has resolved, into a relative reference. It also drops a conditional rule that has no `require`, recording a diagnostic.
-- **Diagnostics:** `unsupportedCondition` and `missingConditionalRequirement`. The kit reports unresolved and ambiguous targets.
+- **Diagnostics:** `missingConditionalRequirement`. The kit leaves out rules with unresolved, ambiguous, or missing targets and unloadable values, so the converter needs no `unsupportedCondition` for them.
 - **Tests:** the condition-resolution suite with its synthetic fixtures, and the `PROFILEMANIFESTS_DIR` survey test. The survey waits for 3b because most of its expected counts are condition diagnostics.
 - **Docs:** a `docs/decisions.md` row for deferring cross-payload conditions.
 
@@ -174,8 +175,7 @@ The app target defaults to `MainActor` isolation, so every schema type is a `non
 - Build and test with the `xcode` MCP server (`BuildProject`, then `RunAllTests`), using the `ProfileManifestKit` scheme for PR 1, `VersionKit` for PR 2, and `ProfilePal` for PRs 3a and 3b.
 - Run the swift-format lint command from `CLAUDE.md`, which covers all six source folders.
 - For PR 3b, clone ProfileManifests at `0d01e64` into the scratchpad and run the survey test with `PROFILEMANIFESTS_DIR` set. The expected diagnostics from today's numbers, with target counts now coming from the kit's issues:
-  - about 22 unresolved targets
-  - 4 unsupported conditions (`pfm_n_platforms` and `pfm_distribution`)
+  - 22 unresolved targets and 4 conditions with no target (`pfm_n_platforms` and `pfm_distribution`), which leave out 25 rules
   - 0 ambiguous targets: the one name with two candidates, in `extensiblesso`, has a single match at the top level, which nearest-scope checks first
   - 29 unparsable app versions (the 14 empty strings are treated as absent)
   - plus whatever value-type mismatches exist
