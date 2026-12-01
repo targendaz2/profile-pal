@@ -13,6 +13,11 @@ jobs:
   test:
     runs-on: xcode-27
     timeout-minutes: 30
+    env:
+      # Warnings fail the build, except deprecations, which can wait for a planned migration.
+      # -Wwarning only overrides -warnings-as-errors when it comes after it, so both go in
+      # OTHER_SWIFT_FLAGS rather than using SWIFT_TREAT_WARNINGS_AS_ERRORS.
+      SWIFT_FLAGS: $(inherited) -warnings-as-errors -Wwarning DeprecatedDeclaration
 
     steps:
       - name: Checkout repository
@@ -25,6 +30,7 @@ jobs:
           -scheme ProfileManifestKit
           -destination 'platform=macOS'
           CODE_SIGNING_ALLOWED=NO
+          "OTHER_SWIFT_FLAGS=$SWIFT_FLAGS"
 
       - name: Run VersionKit tests
         run: >-
@@ -33,3 +39,4 @@ jobs:
           -scheme VersionKit
           -destination 'platform=macOS'
           CODE_SIGNING_ALLOWED=NO
+          "OTHER_SWIFT_FLAGS=$SWIFT_FLAGS"
