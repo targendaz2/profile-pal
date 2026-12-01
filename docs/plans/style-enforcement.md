@@ -5,22 +5,21 @@
 | Step | State |
 | --- | --- |
 | A: swift-format rules, lint in CI, pre-commit hook | Done in [#24](https://github.com/targendaz2/profile-pal/pull/24), merged on 2026-12-01. |
-| B: Compiler-enforced rules | **In review** in [#25](https://github.com/targendaz2/profile-pal/pull/25), branch `chore/compiler-style-rules`. |
-| C: Style-check script | Not started. |
-| D: Claude rule for what tools can't check | Not started. |
+| B: Compiler-enforced rules | Done in [#25](https://github.com/targendaz2/profile-pal/pull/25), merged on 2026-12-01. |
+| C: Style-check script | Dropped on 2026-12-01; its checks move to step D. |
+| D: Claude rule for what tools can't check | **In review** in [#26](https://github.com/targendaz2/profile-pal/pull/26), branch `chore/claude-style-rule`. |
 
 ## Open follow-ups
 
 - **Claude Code formatting hook:** a `PostToolUse` hook in `.claude/settings.json` that runs `swift-format format` on each Swift file Claude edits, so Claude's edits are formatted before the git hook runs.
 - **App warnings in CI:** CI builds only the two framework schemes, so warnings in the `ProfilePal` app target aren't caught there. Add an app build step once the app has real code.
-- **Scripting existing Claude rules:** parts of `testing-plist-fixtures.md` (`plutil -lint`, kebab-case names, tab indentation, Copy Files membership) and `testing-unit-test-style.md` (Given/When/Then order, `@Suite` naming) could move into the step C script.
 
 ## Context
 
 The baseline is the [Google Swift Style Guide](https://google.github.io/swift/). Each of its rules is enforced by the first tool that can check it:
 
 1. **swift-format**, through `.swift-format`.
-2. **The compiler or a script**, run by a git pre-commit hook and by CI.
+2. **The compiler**, run by CI.
 3. **Claude**, through a rule in `.claude/rules/`, only for what tools can't check.
 
 The project's deviations from Google's guide:
@@ -43,7 +42,7 @@ On 2026-11-30, `.swift-format` already matched swift-format's defaults (which fo
 **Leave off:**
 - `AllPublicDeclarationsHaveDocumentation`: its 6 violations are all protocol implementations (`init(from:)`, `encode(to:)`, `description`, `==`, `hash(into:)`, `<`), which Google exempts. The rule also can't exempt self-explanatory enum cases. Google's documentation requirement goes to step D.
 - `NoEmptyLinesOpeningClosingBraces`: Google allows a blank line before a type's first member.
-- `lineBreakBetweenDeclarationAttributes`: Google puts only parameterized attributes on their own line, and this setting moves every attribute. Step C checks it.
+- `lineBreakBetweenDeclarationAttributes`: Google puts only parameterized attributes on their own line, and this setting moves every attribute. Step D covers it.
 
 **Enforcement:**
 - **CI:** a lint job in `.github/workflows/` running `xcrun swift-format lint --strict -r` over all six source folders. `--strict` turns warnings into a failing exit code.
@@ -58,24 +57,22 @@ On 2026-11-30, `.swift-format` already matched swift-format's defaults (which fo
   - Warnings stay warnings in local builds, so work in progress isn't blocked.
 - **Explicit imports** (Google: import exactly what the file uses; don't rely on transitive imports): the `MemberImportVisibility` upcoming feature was already on in all six targets, set per target by Xcode's templates. No change needed; a new target must keep it on.
 
-## Step C: style-check script
+## Step C: style-check script (dropped)
 
-`scripts/check-style.sh`, run by the pre-commit hook and a CI step. Each check prints `file:line: message` and fails the run:
-
-- **File names:** a file declaring one top-level type is named after it; an extension-only file is `Type+Something.swift`.
-- **Encoding:** Swift files are UTF-8.
-- **MARK comments:** `// MARK:` is followed by ` - `.
-- **Attributes:** parameterized attributes (`@available(…)`, `@objc(…)`) are on their own line.
-- **Access levels:** no explicit `internal`.
-- **Test imports:** `@testable import` appears only in test targets.
-- **Masking operators:** `&+`, `&-`, `&*`, `&<<`, `&>>` have a comment on the same or the previous line.
+A custom `scripts/check-style.sh` was written and tested, then dropped on 2026-12-01: a hand-written checker is a maintenance burden the project doesn't want. Its checks move to step D, except UTF-8 encoding, which Xcode already guarantees by saving Swift files as UTF-8. See [decisions.md](../decisions.md).
 
 ## Step D: Claude rule
 
-`.claude/rules/coding-swift-style.md`, scoped to `**/*.swift`. It names Google's guide as the baseline, states the project's deviations, and covers only what steps A–C can't check:
+`.claude/rules/coding-swift-style.md`, scoped to `**/*.swift`. It names Google's guide as the baseline, states the project's deviations, and covers only what steps A and B can't check:
 
 - **Ordering:** members in a logical order the author can explain; overloads kept together; enum cases in a logical order, alphabetical when none exists.
 - **Naming:** Apple's API Design Guidelines; delegate-method shapes; no type-name suffix on static properties returning the type; initializer parameters named after the properties they set.
 - **Documentation:** every `public` declaration is documented, except protocol implementations, overrides, and self-explanatory enum cases. Method summaries are verb phrases and property summaries are noun phrases; no "This method…". The existing `coding-model-doc-comments.md` rule still governs model types.
 - **Practices:** no sentinel values; `Optional` only for one obvious failure, `throws` otherwise; literal type via annotation or `as`, not an initializer call (`UInt64(5)`); no new operators, and operator overloads only with standard meaning.
 - **Line wrapping:** where swift-format keeps a break the author wrote, follow Google's wrapping rules.
+- **File names:** a file with one non-private top-level type is named after it; a file of extensions to one type is `Type+Something.swift`. Files with several related types or free functions keep a descriptive name, as Google allows.
+- **MARK comments:** written `// MARK: - Title`.
+- **Attributes:** parameterized attributes go on their own line above the declaration. Property wrappers on properties (`@Environment(\.dismiss) private var dismiss`) may stay inline; compiler attributes such as `@available(…)` may not.
+- **Access levels:** no bare `internal`. `internal(set)` on a public property and `internal import` are allowed, since they change behavior.
+- **Test imports:** `@testable import` only in test targets.
+- **Masking operators:** `&+`, `&-`, `&*`, `&<<`, `&>>` only with a comment saying why wrapping arithmetic is wanted.
