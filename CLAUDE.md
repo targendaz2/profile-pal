@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Profile Pal is a macOS SwiftUI app for building and editing Apple configuration profiles (`.mobileconfig`). Its editing UI will be driven by [ProfileManifests](https://github.com/ProfileManifests/ProfileManifests) manifests (`pfm_*` plist keys), which describe each payload domain and its fields.
 
-The project is early: the manifest model layer (`ProfileManifestKit`) and version parsing (`VersionKit`) exist, while the UI is still the template `ContentView`. Work in progress is the app's schema layer, a cleaner format between the manifest models and the UI; its plan, status, and open follow-ups are in [`docs/plans/schema-layer.md`](docs/plans/schema-layer.md).
+The project is early: the manifest model layer (`ProfileManifestKit`) and version parsing (`VersionKit`) exist, while the UI is still the template `ContentView`. Work in progress is the app's schema layer, a cleaner format between the manifest models and the UI; its plan, status, and open follow-ups are in [`docs/plans/schema-layer.md`](docs/plans/schema-layer.md). It waits on the kit's typing pass, planned in [`docs/plans/typing-pass.md`](docs/plans/typing-pass.md).
 
 ## Build, test, format
 
@@ -29,14 +29,14 @@ The project is early: the manifest model layer (`ProfileManifestKit`) and versio
 
 ## Architecture: manifest models (`ProfileManifestKit`)
 
-- `Manifest` is one payload domain (`pfm_domain`). Its `subkeys` is a tree of `ManifestField`s, nested through `subkeys` for arrays and dictionaries. Load one with `Manifest.load(from:)`, which uses `PropertyListDecoder`.
+- `Manifest` is one payload domain (`pfm_domain`). Its `subkeys` is a tree of `ManifestField`s, nested through `subkeys` for arrays and dictionaries. Load one with `Manifest.load(from:)`, which uses `PropertyListDecoder`. Always load manifests through it, never by decoding `Manifest` directly: it's where the kit's typing pass runs, so it's the only path that guarantees typed values.
 - `ManifestField.require`/`conditionals`/`exclude` hold requirement logic. `ManifestConditionalRule` and `ManifestExclusionRule` each contain `ManifestTargetCondition`s that test *another* field by name (`pfm_target`, which is optional because some real conditions test the platform instead).
-- `PlistValue` is a type-erased plist value used wherever a key can hold any type (defaults, range lists, placeholders). `PropertyListDecoder` decodes a whole-number `<real>` as `.int`, so call `coerced(to:)` with the value's `ManifestField` before encoding. It also reaches values nested in arrays and dictionaries.
+- `PlistValue` is a type-erased plist value used wherever a key can hold any type (defaults, range lists, placeholders). It decodes by guessing (`PropertyListDecoder` reads a whole-number `<real>` as `.int`), so `Manifest.load(from:)` runs a typing pass (`Manifest+Typing.swift`) that loads each default and range-list value as its field's type through `PlistValue.converted(to:at:key:issues:)`, recursing into arrays and dictionaries. It converts only the cases `docs/decisions.md` lists, drops what it can't load, and records both in `Manifest.issues` as `ManifestIssue`s. Placeholders aren't typed.
 - Every model property maps to a `pfm_*` key through an explicit `CodingKeys` enum. In v1, loading existing manifests comes first: a property is non-optional only when the spec requires its key and real manifests reliably include it. A spec-required key that real manifests leave out stays optional, with a row in `docs/decisions.md` saying why.
 
 ### Rules for model code
 
-- **The spec is the source of truth.** Models mirror the documented ProfileManifests format. Don't add undocumented keys or enum cases, even ones real-world manifests use, and don't add derived logic that "fixes" spec quirks (for example, merging `require` and `required`). Flag spec ambiguity as deferred work instead.
+- **The spec is the source of truth.** Models mirror the documented ProfileManifests format. Don't add undocumented keys or enum cases, even ones real-world manifests use (the one deviation is `pfm_type` `float`, read as `real`, logged in `docs/decisions.md`), and don't add derived logic that "fixes" spec quirks (for example, merging `require` and `required`). Flag spec ambiguity as deferred work instead. Loading a mistyped value is a separate matter: the kit converts it only in the cases `docs/decisions.md` lists (such as an integer written as the string `"5"`), and drops and reports it otherwise. It never changes the field's type to fit the value.
 - Path-scoped rules in `.claude/rules/` govern every type in `ProfileManifestKit/`. Types the app uses must be `public`. `coding-model-property-order.md` sets the property and `CodingKeys` order (Apple-defined keys, then extended keys, each ordered by purpose). `coding-model-doc-comments.md` sets the `///` comment style. `ManifestField` is the reference implementation for both.
 - Skip doc comments on enum cases whose names already say everything (such as `ManifestFieldType`).
 
