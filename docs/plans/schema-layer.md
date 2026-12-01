@@ -14,7 +14,7 @@
 These are outside PR 3a's and 3b's scope. Pick them up separately, or fold them in where noted.
 
 - **Revise PR 3a's scope before starting it.** The kit now owns validating manifests against the spec (see [decisions.md](../decisions.md)), so PR 3a's plan needs two changes before work begins. Move the spec-rule `SchemaDiagnostic` cases to a kit-side issue type: `valueTypeMismatch`, `choiceTitleCountMismatch`, `constraintNotApplicable`, `invalidPattern`, the default-with-`require` part of `requirementConflict`, and extra array subkeys. Condition-target resolution now lives in the kit too, so move `unresolvedConditionTarget` and `ambiguousConditionTarget` to the kit and have the converter map the kit's resolved targets.
-- **Carry the kit's issues through the converter.** The kit leaves out every condition rule it can't evaluate as written and records why (typing pass step B, #30), so the converter maps the rules it gets without checking them. Decide how `Manifest.issues` reaches the app through `SchemaConversion`, mapped into `SchemaDiagnostic`s or exposed beside them, so the UI reads one place.
+- **Carry the kit's issues through the converter.** The kit leaves out every condition rule it can't evaluate as written and records why (typing pass step B, #30), so the converter maps the rules it gets without checking them. Decide how `Manifest.issues` reaches the app through `SchemaConversion`, mapped into `SchemaDiagnostic`s or exposed beside them, so the UI reads one place. `Manifest.issues` is a `ManifestIssueLog`, an ordered collection of `ManifestIssue`s whose `issues(at:)` returns one field's issues.
 
 ## Context
 

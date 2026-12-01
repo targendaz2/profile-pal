@@ -106,7 +106,7 @@ public struct Manifest: Decodable, Sendable {
     /// The problems found while loading the manifest, each handled without failing the load.
     ///
     /// - Note: Filled in only by `load(from:)`.
-    public internal(set) var issues: [ManifestIssue] = []
+    public internal(set) var issues = ManifestIssueLog()
 
     enum CodingKeys: String, CodingKey {
         case domain = "pfm_domain"

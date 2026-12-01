@@ -29,7 +29,7 @@ struct PlistValueConversionTests {
         let field = try decodeField(named: fieldName)
 
         // When the value is loaded as the field's type
-        var issues: [ManifestIssue] = []
+        var issues = ManifestIssueLog()
         let loaded = value.converted(to: field, at: ["Field"], key: "pfm_default", issues: &issues)
 
         // Then it's unchanged
@@ -54,7 +54,7 @@ struct PlistValueConversionTests {
         let field = try decodeField(named: "field-real")
 
         // When the value is loaded as the field's type
-        var issues: [ManifestIssue] = []
+        var issues = ManifestIssueLog()
         let loaded = value.converted(to: field, at: ["Field"], key: "pfm_default", issues: &issues)
 
         // Then it's a .double holding the same number
@@ -87,7 +87,7 @@ struct PlistValueConversionTests {
         let field = try decodeField(named: fieldName)
 
         // When the value is loaded as the field's type
-        var issues: [ManifestIssue] = []
+        var issues = ManifestIssueLog()
         let loaded = value.converted(to: field, at: ["Field"], key: "pfm_default", issues: &issues)
 
         // Then it's the converted value
@@ -121,7 +121,7 @@ struct PlistValueConversionTests {
         let field = try decodeField(named: fieldName)
 
         // When the value is loaded as the field's type
-        var issues: [ManifestIssue] = []
+        var issues = ManifestIssueLog()
         let loaded = value.converted(to: field, at: ["Field"], key: "pfm_default", issues: &issues)
 
         // Then it's left out
@@ -140,7 +140,7 @@ struct PlistValueConversionTests {
         let value = PlistValue.string("com.apple.private")
 
         // When the value is loaded as the field's type
-        var issues: [ManifestIssue] = []
+        var issues = ManifestIssueLog()
         let loaded = value.converted(to: field, at: ["Field"], key: "pfm_default", issues: &issues)
 
         // Then it's a one-item array
@@ -159,7 +159,7 @@ struct PlistValueConversionTests {
         let value = PlistValue.int(7)
 
         // When the value is loaded as the field's type
-        var issues: [ManifestIssue] = []
+        var issues = ManifestIssueLog()
         let loaded = value.converted(to: field, at: ["Field"], key: "pfm_default", issues: &issues)
 
         // Then it's a one-item array of the converted item
@@ -190,7 +190,7 @@ struct PlistValueConversionTests {
         let value = PlistValue.array([.int(1), .string("a"), .bool(true)])
 
         // When the value is loaded as the field's type
-        var issues: [ManifestIssue] = []
+        var issues = ManifestIssueLog()
         let loaded = value.converted(to: field, at: ["Field"], key: "pfm_default", issues: &issues)
 
         // Then it's unchanged
@@ -208,7 +208,7 @@ struct PlistValueConversionTests {
         let value = PlistValue.dictionary(["key": .int(1)])
 
         // When the value is loaded as the field's type
-        var issues: [ManifestIssue] = []
+        var issues = ManifestIssueLog()
         let loaded = value.converted(to: field, at: ["Field"], key: "pfm_default", issues: &issues)
 
         // Then it's a one-item array
@@ -227,7 +227,7 @@ struct PlistValueConversionTests {
         let value = try #require(field.defaultValue)
 
         // When the default is loaded as the field's type
-        var issues: [ManifestIssue] = []
+        var issues = ManifestIssueLog()
         let loaded = value.converted(
             to: field,
             at: ["Ratios"],
@@ -250,7 +250,7 @@ struct PlistValueConversionTests {
         let value = PlistValue.array([.double(1.5), .string("high"), .int(2)])
 
         // When the value is loaded as the field's type
-        var issues: [ManifestIssue] = []
+        var issues = ManifestIssueLog()
         let loaded = value.converted(
             to: field,
             at: ["Ratios"],
@@ -276,7 +276,7 @@ struct PlistValueConversionTests {
         let value = try #require(field.defaultValue)
 
         // When the default is loaded as the field's type
-        var issues: [ManifestIssue] = []
+        var issues = ManifestIssueLog()
         let loaded = value.converted(
             to: field,
             at: ["Settings"],
@@ -300,7 +300,7 @@ struct PlistValueConversionTests {
         let value = PlistValue.dictionary(["Ratio": .string("high"), "Count": .int(3)])
 
         // When the value is loaded as the field's type
-        var issues: [ManifestIssue] = []
+        var issues = ManifestIssueLog()
         let loaded = value.converted(
             to: field,
             at: ["Settings"],
