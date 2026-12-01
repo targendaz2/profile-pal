@@ -2,6 +2,8 @@
 
 ## Status
 
+**Complete** as of 2026-12-01. Every step is done or dropped, and no follow-ups are open.
+
 | Step | State |
 | --- | --- |
 | A: swift-format rules, lint in CI, pre-commit hook | Done in [#24](https://github.com/targendaz2/profile-pal/pull/24), merged on 2026-12-01. |
@@ -11,7 +13,10 @@
 
 ## Open follow-ups
 
-None. The last one, a Claude Code hook that formats each Swift file Claude edits, is in `.claude/settings.json`.
+None. The two follow-ups found along the way are done:
+
+- **App warnings in CI:** [#27](https://github.com/targendaz2/profile-pal/pull/27) builds the app and runs `ProfilePalTests` with CI's warning flags.
+- **Claude Code formatting hook:** [#28](https://github.com/targendaz2/profile-pal/pull/28) runs `swift-format format` on each Swift file Claude writes or edits, through a `PostToolUse` hook in `.claude/settings.json`.
 
 ## Context
 

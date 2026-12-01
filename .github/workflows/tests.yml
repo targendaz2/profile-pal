@@ -10,6 +10,7 @@ permissions:
 jobs:
   # The project needs Xcode 27, which only the xcode-27 image ships. macOS 26 testing is
   # paused until the macos-26 image adds Xcode 27, which runs on macOS 26.6 and later.
+  # The "Protect main" ruleset requires this job by name; rename it there too.
   test:
     runs-on: xcode-27
     timeout-minutes: 30
