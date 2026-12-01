@@ -42,7 +42,7 @@ The project is early: the manifest model layer (`ProfileManifestKit`) and versio
 
 ## Workflow
 
-- Work on feature branches and open PRs into `main`. When a non-draft PR touches Swift, pbxproj, plist, or entitlements files, `.github/workflows/code-review.yml` runs an automated Claude code review on it.
+- Work on feature branches and open PRs into `main`. Code review runs locally (for example `/code-review` or `/pr-review-toolkit:review-pr`); there's no automated review in CI.
 - Work that spans several PRs gets a plan in `docs/plans/` with a status table and open follow-ups. Check it at the start of a session, and update its status as PRs open and merge.
 - When a pre-commit check (security review, diagnostics) finds an issue, report it and wait for the user. Don't fix it yourself.
 - When a decision becomes a convention, write it as a rule (here or in `.claude/rules/`) instead of logging it. Log other decisions that shape the shipped app (scope cuts, deferrals) in `docs/decisions.md` when they're made, and check it before proposing work it rules out. Track unsettled questions in `docs/outstanding-questions.md`; when one is settled, log it (or write the rule) and remove it from that file.
