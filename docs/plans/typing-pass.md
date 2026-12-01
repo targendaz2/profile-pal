@@ -5,8 +5,8 @@
 | Step | State |
 | --- | --- |
 | 0: Survey mismatched values | Done on 2026-11-28. The results trimmed the conversion table (see [decisions.md](../decisions.md)). |
-| A: Conversion and field-value typing | **In progress** on branch `feat/best-effort-loading`. |
-| B: Condition targets and condition-value typing | Not started. Branch from `main` once A merges. |
+| A: Conversion and field-value typing | Merged as #17. |
+| B: Condition targets and condition-value typing | **In review** as #30 on branch `feat/condition-targets`. |
 
 ## Open follow-ups
 
@@ -66,6 +66,11 @@ No manifest puts `pfm_range_list` on an array field.
 - **Resolution:** split `pfm_target` on `.`, start at the conditioned field's siblings, and walk outward to the root. The first level with exactly one match wins. More than one match at a level is ambiguous, and no match anywhere is unresolved. Both are issues. Conditions with no target are skipped.
 - **Typing:** `rangeList` and `negatedRangeList` are typed against the target, and `containsAny` and `negatedContainsAny` against the target's item subkey.
 - **Tests:** synthetic `ManifestCondition` fixtures for a bare unique name, an array-item sibling, a dotted root path, a relative dotted path, an ambiguous name, a missing target, and a platform-only condition, plus typing each one's test values.
+
+What #30 added beyond this plan, each logged in [decisions.md](../decisions.md):
+- A dotted target is also read as one field name that contains dots. A level where the two readings reach different fields is ambiguous.
+- A rule with any condition that can't be evaluated as written is left out whole, with its cause and the rule recorded as issues. This is v1's behavior, to revisit in v2.
+- A contains list on a target that isn't an array is typed as the target's own type.
 
 ## Verification
 

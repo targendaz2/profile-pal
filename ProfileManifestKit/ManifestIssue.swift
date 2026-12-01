@@ -15,6 +15,9 @@ public struct ManifestIssue: Sendable, Hashable {
     public let fieldPath: [String]
 
     /// The manifest key that holds the value, such as `pfm_default`.
+    ///
+    /// A problem in one of the field's conditions has the condition's key, such as `pfm_target`
+    /// or `pfm_n_range_list`.
     public let key: String
 
     /// What the kit found, and what it did about it.
@@ -27,5 +30,37 @@ public struct ManifestIssue: Sendable, Hashable {
 
         /// A value, as written, that couldn't be loaded as the field's type, so it was left out.
         case valueDropped(PlistValue, expected: ManifestFieldType)
+
+        /// A condition with no target and no platforms, so it tests nothing the kit models.
+        ///
+        /// Real manifests write such conditions with keys the kit doesn't model, such as
+        /// `pfm_n_platforms`.
+        case targetMissing
+
+        /// A condition's target, as written, that matches no field.
+        case targetUnresolved(String)
+
+        /// A condition's target, as written, that matches more than one field at the nearest
+        /// level with a match.
+        ///
+        /// A target with a dot also matches more than one field when, read as a path, it reaches
+        /// one field, and read as one field name, it reaches another.
+        case targetAmbiguous(String)
+
+        /// A condition's contains list whose target is an array with no item subkey, so its
+        /// values have no type to load as.
+        case itemTypeMissing
+
+        /// A rule, as written, left out of `conditionals` because one of its conditions can't be
+        /// evaluated as written.
+        ///
+        /// The issues recorded just before it say why.
+        case conditionalRuleDropped(ManifestConditionalRule)
+
+        /// A rule, as written, left out of `exclude` because one of its conditions can't be
+        /// evaluated as written.
+        ///
+        /// The issues recorded just before it say why.
+        case exclusionRuleDropped(ManifestExclusionRule)
     }
 }

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>pfm_domain</key>
+	<string>com.example.droppedvalue</string>
+	<key>pfm_subkeys</key>
+	<array>
+		<dict>
+			<key>pfm_name</key>
+			<string>Mode</string>
+			<key>pfm_type</key>
+			<string>integer</string>
+		</dict>
+		<dict>
+			<key>pfm_name</key>
+			<string>Path</string>
+			<key>pfm_type</key>
+			<string>string</string>
+			<key>pfm_exclude</key>
+			<array>
+				<dict>
+					<key>pfm_target_conditions</key>
+					<array>
+						<dict>
+							<key>pfm_target</key>
+							<string>Mode</string>
+							<key>pfm_range_list</key>
+							<array>
+								<integer>1</integer>
+							</array>
+						</dict>
+						<dict>
+							<key>pfm_target</key>
+							<string>Mode</string>
+							<key>pfm_n_range_list</key>
+							<array>
+								<string>two</string>
+							</array>
+						</dict>
+					</array>
+				</dict>
+				<dict>
+					<key>pfm_target_conditions</key>
+					<array>
+						<dict>
+							<key>pfm_target</key>
+							<string>Mode</string>
+							<key>pfm_n_range_list</key>
+							<array>
+								<string>3</string>
+							</array>
+						</dict>
+					</array>
+				</dict>
+			</array>
+		</dict>
+	</array>
+	<key>pfm_platforms</key>
+	<array>
+		<string>macOS</string>
+	</array>
+</dict>
+</plist>
