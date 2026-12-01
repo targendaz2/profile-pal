@@ -7,12 +7,11 @@
 | A: swift-format rules, lint in CI, pre-commit hook | Done in [#24](https://github.com/targendaz2/profile-pal/pull/24), merged on 2026-12-01. |
 | B: Compiler-enforced rules | Done in [#25](https://github.com/targendaz2/profile-pal/pull/25), merged on 2026-12-01. |
 | C: Style-check script | Dropped on 2026-12-01; its checks move to step D. |
-| D: Claude rule for what tools can't check | **In review** in [#26](https://github.com/targendaz2/profile-pal/pull/26), branch `chore/claude-style-rule`. |
+| D: Claude rule for what tools can't check | Done in [#26](https://github.com/targendaz2/profile-pal/pull/26), merged on 2026-12-01. |
 
 ## Open follow-ups
 
 - **Claude Code formatting hook:** a `PostToolUse` hook in `.claude/settings.json` that runs `swift-format format` on each Swift file Claude edits, so Claude's edits are formatted before the git hook runs.
-- **App warnings in CI:** CI builds only the two framework schemes, so warnings in the `ProfilePal` app target aren't caught there. Add an app build step once the app has real code.
 
 ## Context
 
@@ -55,6 +54,7 @@ On 2026-11-30, `.swift-format` already matched swift-format's defaults (which fo
   - With Swift 6.4, `-Wwarning` overrides `-warnings-as-errors` only when it comes after it. `SWIFT_TREAT_WARNINGS_AS_ERRORS` leaves the order to Xcode, so both flags go in `OTHER_SWIFT_FLAGS`.
   - Checked locally on 2026-12-01: both framework schemes build and test clean with the flags, and a probe file's unused variable failed the build while its deprecated call stayed a warning.
   - Warnings stay warnings in local builds, so work in progress isn't blocked.
+  - CI first covered only the two framework schemes. [#27](https://github.com/targendaz2/profile-pal/pull/27) added a step that builds the app and runs `ProfilePalTests` with the same flags.
 - **Explicit imports** (Google: import exactly what the file uses; don't rely on transitive imports): the `MemberImportVisibility` upcoming feature was already on in all six targets, set per target by Xcode's templates. No change needed; a new target must keep it on.
 
 ## Step C: style-check script (dropped)
