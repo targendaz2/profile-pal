@@ -13,16 +13,12 @@ extension Manifest {
     ///
     /// Each problem, and each rule left out, is recorded in `issues`.
     mutating func resolveConditions() {
-        var issues: [ManifestIssue] = []
-
         // Each field searches the fields as they are now; resolving changes only conditions.
         let rootScope = subkeys
 
         for index in subkeys.indices {
             subkeys[index].resolveConditions(in: [rootScope], under: [], issues: &issues)
         }
-
-        self.issues += issues
     }
 }
 
@@ -35,7 +31,7 @@ extension ManifestField {
     mutating func resolveConditions(
         in scopes: [[ManifestField]],
         under parentPath: [String],
-        issues: inout [ManifestIssue],
+        issues: inout ManifestIssueLog,
     ) {
         let path = parentPath + [name ?? "[]"]
 
@@ -54,8 +50,7 @@ extension ManifestField {
                     loadedRules.append(loaded)
                 } else {
                     let key = CodingKeys.conditionals.rawValue
-                    let kind = ManifestIssue.Kind.conditionalRuleDropped(rule)
-                    issues.append(ManifestIssue(fieldPath: path, key: key, kind: kind))
+                    issues.record(.conditionalRuleDropped(rule), at: path, key: key)
                 }
             }
 
@@ -77,8 +72,7 @@ extension ManifestField {
                     loadedRules.append(loaded)
                 } else {
                     let key = CodingKeys.exclude.rawValue
-                    let kind = ManifestIssue.Kind.exclusionRuleDropped(rule)
-                    issues.append(ManifestIssue(fieldPath: path, key: key, kind: kind))
+                    issues.record(.exclusionRuleDropped(rule), at: path, key: key)
                 }
             }
 
@@ -135,7 +129,7 @@ extension ManifestTargetCondition {
         _ conditions: inout [ManifestTargetCondition],
         in scopes: [[ManifestField]],
         at path: [String],
-        issues: inout [ManifestIssue],
+        issues: inout ManifestIssueLog,
     ) -> Bool {
         var allLoaded = true
 
@@ -158,7 +152,7 @@ extension ManifestTargetCondition {
     private mutating func resolve(
         in scopes: [[ManifestField]],
         at path: [String],
-        issues: inout [ManifestIssue],
+        issues: inout ManifestIssueLog,
     ) -> Bool {
         let key = CodingKeys.target.rawValue
 
@@ -169,7 +163,7 @@ extension ManifestTargetCondition {
             }
 
             // Nothing the kit models is tested, such as a condition with only unmodeled keys.
-            issues.append(ManifestIssue(fieldPath: path, key: key, kind: .targetMissing))
+            issues.record(.targetMissing, at: path, key: key)
             return false
         }
 
@@ -201,14 +195,12 @@ extension ManifestTargetCondition {
                 // Two fields at the nearest level share the name, or the path and the dotted name
                 // each reach a field, so neither can be chosen.
                 default:
-                    let kind = ManifestIssue.Kind.targetAmbiguous(target)
-                    issues.append(ManifestIssue(fieldPath: path, key: key, kind: kind))
+                    issues.record(.targetAmbiguous(target), at: path, key: key)
                     return false
             }
         }
 
-        let kind = ManifestIssue.Kind.targetUnresolved(target)
-        issues.append(ManifestIssue(fieldPath: path, key: key, kind: kind))
+        issues.record(.targetUnresolved(target), at: path, key: key)
         return false
     }
 
@@ -235,7 +227,7 @@ extension ManifestTargetCondition {
     private mutating func typeValues(
         against target: ManifestField,
         at path: [String],
-        issues: inout [ManifestIssue],
+        issues: inout ManifestIssueLog,
     ) -> Bool {
         var allLoaded = true
 
@@ -271,12 +263,7 @@ extension ManifestTargetCondition {
             ]
 
             for (values, codingKey) in lists where values != nil {
-                let issue = ManifestIssue(
-                    fieldPath: path,
-                    key: codingKey.rawValue,
-                    kind: .itemTypeMissing,
-                )
-                issues.append(issue)
+                issues.record(.itemTypeMissing, at: path, key: codingKey.rawValue)
                 allLoaded = false
             }
 
@@ -312,13 +299,13 @@ extension ManifestTargetCondition {
         at path: [String],
         key: String,
         allLoaded: inout Bool,
-        issues: inout [ManifestIssue],
+        issues: inout ManifestIssueLog,
     ) -> [PlistValue]? {
         guard let values else {
             return nil
         }
 
-        var valueIssues: [ManifestIssue] = []
+        var valueIssues = ManifestIssueLog()
         var loaded: [PlistValue] = []
 
         for value in values {
@@ -336,7 +323,7 @@ extension ManifestTargetCondition {
             }
         }
 
-        issues += valueIssues
+        issues.append(contentsOf: valueIssues)
         return loaded
     }
 }

@@ -21,7 +21,7 @@ extension PlistValue {
         to field: ManifestField,
         at path: [String],
         key: String,
-        issues: inout [ManifestIssue],
+        issues: inout ManifestIssueLog,
     ) -> PlistValue? {
         let converted: PlistValue?
 
@@ -37,7 +37,7 @@ extension PlistValue {
                 return convertedToDictionary(field, at: path, key: key, issues: &issues)
         }
 
-        record(converted, as: field.type, at: path, key: key, issues: &issues)
+        issues.recordLoad(of: self, as: converted, type: field.type, at: path, key: key)
         return converted
     }
 
@@ -116,7 +116,7 @@ extension PlistValue {
         _ field: ManifestField,
         at path: [String],
         key: String,
-        issues: inout [ManifestIssue],
+        issues: inout ManifestIssueLog,
     ) -> PlistValue? {
         let itemField = field.subkeys?.first
         let itemPath = path + [itemField?.name ?? "[]"]
@@ -147,26 +147,26 @@ extension PlistValue {
         itemField: ManifestField?,
         at path: [String],
         key: String,
-        issues: inout [ManifestIssue],
+        issues: inout ManifestIssueLog,
     ) -> PlistValue? {
         // No subkey describes the items, so any single value can be the item.
         guard let itemField else {
-            record(.array([self]), as: field.type, at: path, key: key, issues: &issues)
+            issues.recordLoad(of: self, as: .array([self]), type: field.type, at: path, key: key)
             return .array([self])
         }
 
         // Load the item separately, so a value that can't be an item leaves only one issue.
-        var itemIssues: [ManifestIssue] = []
+        var itemIssues = ManifestIssueLog()
         let itemPath = path + [itemField.name ?? "[]"]
         let item = converted(to: itemField, at: itemPath, key: key, issues: &itemIssues)
 
         guard let item else {
-            record(nil, as: field.type, at: path, key: key, issues: &issues)
+            issues.recordLoad(of: self, as: nil, type: field.type, at: path, key: key)
             return nil
         }
 
-        record(.array([item]), as: field.type, at: path, key: key, issues: &issues)
-        issues += itemIssues
+        issues.recordLoad(of: self, as: .array([item]), type: field.type, at: path, key: key)
+        issues.append(contentsOf: itemIssues)
         return .array([item])
     }
 
@@ -174,10 +174,10 @@ extension PlistValue {
         _ field: ManifestField,
         at path: [String],
         key: String,
-        issues: inout [ManifestIssue],
+        issues: inout ManifestIssueLog,
     ) -> PlistValue? {
         guard case .dictionary(let values) = self else {
-            record(nil, as: field.type, at: path, key: key, issues: &issues)
+            issues.recordLoad(of: self, as: nil, type: field.type, at: path, key: key)
             return nil
         }
 
@@ -197,39 +197,5 @@ extension PlistValue {
         }
 
         return .dictionary(loadedValues)
-    }
-
-    // MARK: - Issues
-
-    /// Records an issue when `loaded` isn't this value unchanged.
-    ///
-    /// A whole-number <real> the decoder read as an int, loaded back as a double, isn't recorded:
-    /// the decoder can't tell it from an <integer>, so it isn't known to be a mismatch.
-    private func record(
-        _ loaded: PlistValue?,
-        as type: ManifestFieldType,
-        at path: [String],
-        key: String,
-        issues: inout [ManifestIssue],
-    ) {
-        guard let loaded else {
-            let kind = ManifestIssue.Kind.valueDropped(self, expected: type)
-            issues.append(ManifestIssue(fieldPath: path, key: key, kind: kind))
-            return
-        }
-
-        let isUnchanged = loaded == self
-        let isNumberToReal =
-            switch self {
-                case .int, .uint: type == .real
-                default: false
-            }
-
-        guard !isUnchanged, !isNumberToReal else {
-            return
-        }
-
-        let kind = ManifestIssue.Kind.valueConverted(from: self, to: type)
-        issues.append(ManifestIssue(fieldPath: path, key: key, kind: kind))
     }
 }

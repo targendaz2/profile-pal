@@ -12,19 +12,15 @@ extension Manifest {
     ///
     /// Placeholders are only displayed, so they keep whatever type they decoded as.
     mutating func typeValues() {
-        var issues: [ManifestIssue] = []
-
         for index in subkeys.indices {
             subkeys[index].typeValues(under: [], issues: &issues)
         }
-
-        self.issues += issues
     }
 }
 
 extension ManifestField {
     /// Loads this field's values, and its subkeys' values, as their fields' types.
-    mutating func typeValues(under parentPath: [String], issues: inout [ManifestIssue]) {
+    mutating func typeValues(under parentPath: [String], issues: inout ManifestIssueLog) {
         let path = parentPath + [name ?? "[]"]
         let field = self
 
