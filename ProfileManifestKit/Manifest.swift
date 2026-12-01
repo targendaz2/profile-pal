@@ -23,7 +23,9 @@ public struct Manifest: Decodable, Sendable {
     /// The payload's fields.
     public internal(set) var subkeys: [ManifestField]
 
-    /// The scopes where the payload is valid. Defaults to `.user`.
+    /// The scopes where the payload is valid.
+    ///
+    /// Defaults to `.user`.
     public let targets: [ManifestTarget]?
 
     /// The version of the manifest file.
