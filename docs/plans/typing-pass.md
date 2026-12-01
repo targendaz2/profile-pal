@@ -6,7 +6,7 @@
 | --- | --- |
 | 0: Survey mismatched values | Done on 2026-11-28. The results trimmed the conversion table (see [decisions.md](../decisions.md)). |
 | A: Conversion and field-value typing | Merged as #17. |
-| B: Condition targets and condition-value typing | **In progress** on branch `feat/condition-targets`. |
+| B: Condition targets and condition-value typing | **In review** as #30 on branch `feat/condition-targets`. |
 
 ## Open follow-ups
 
