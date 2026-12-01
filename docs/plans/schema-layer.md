@@ -13,8 +13,6 @@
 
 These are outside PR 3a's and 3b's scope. Pick them up separately, or fold them in where noted.
 
-- **Check that the automated code review now reviews.** On #9, #10, and #12 the review workflow reported success without reviewing anything. #13 found the causes: the plugin's first subagent started in the background and the headless run ended before it ran, and `--allowedTools` blocked the subagents' `gh` calls. #14 then rewrote `code-review.yml` from the plugin's standard setup, keeping `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"` and allowing `gh pr diff`, `gh pr view`, and `gh pr comment`. It also dropped the **Summarize review tool use** step and the draft-PR check. No Swift PR has run under the rewritten workflow yet, so PR 3a is the first real test. Open it and check that the review posts inline comments or a summary, rather than passing silently. With no summary step, the run's log in the Actions tab is the only other evidence. If it fails again, fix the workflow in its own PR: the action skips any PR whose copy of the workflow differs from `main`.
-- **`CLAUDE.md` still says the review runs on "a non-draft PR"** that touches Swift, pbxproj, plist, or entitlements files. Since #14, it also runs on drafts and on `CLAUDE.md`, `README.md`, `docs/**/*.md`, and `Package.resolved`. Fold the fix into PR 3a's `CLAUDE.md` changes.
 
 ## Context
 
